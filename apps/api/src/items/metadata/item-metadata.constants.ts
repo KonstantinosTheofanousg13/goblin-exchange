@@ -4,6 +4,12 @@ export const FILL_ITEM_METADATA_JOB = 'fill-item-metadata';
 export const ITEM_METADATA_SCHEDULER_ID = 'item-metadata-poll';
 /** Fixed id of the one-off run queued at boot (deduplicates concurrent boots). */
 export const ITEM_METADATA_BOOT_JOB_ID = 'item-metadata-boot';
+/**
+ * Fixed id of the one-off run queued after an ingestion added new items. While one
+ * is waiting, more requests are no-ops: one run picks up all new items anyway.
+ */
+export const ITEM_METADATA_AFTER_INGESTION_JOB_ID =
+  'item-metadata-after-ingestion';
 
 /**
  * Same cadence as commodities ingestion: new items appear with a new snapshot, so
