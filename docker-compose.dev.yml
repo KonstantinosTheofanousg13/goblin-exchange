@@ -1,0 +1,19 @@
+# Local development only: publishes Postgres and Redis to the host, so the API
+# running on your machine (npm run dev:api), the Prisma CLI and the tests can reach
+# them on localhost. Used by `npm run dev:infra`:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres redis
+#
+# Not named docker-compose.override.yml on purpose: Compose loads that file
+# automatically, which would publish these ports in Docker mode too.
+#
+# Ports already taken on your machine? Set POSTGRES_PORT / REDIS_PORT in .env, and
+# the same ports in DATABASE_URL / REDIS_URL.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"

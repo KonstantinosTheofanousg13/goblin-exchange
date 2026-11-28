@@ -7,7 +7,7 @@ React + Vite frontend for Goblin Exchange: market overview (risers, fallers, mos
 From the repo root:
 
 ```bash
-docker compose up -d                       # Postgres + Redis
+npm run dev:infra                          # Postgres + Redis (see the root README)
 npm run db:seed -w @goblin-exchange/api    # optional: fake history while there is no real data
 npm run dev:api                            # NestJS on :3000
 npm run dev:web                            # Vite on :5173, proxies /api to :3000

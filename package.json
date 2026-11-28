@@ -1,7 +1,7 @@
 {
   "name": "goblin-exchange",
   "private": true,
-  "description": "WoW Auction House market tracker — EU commodities price history, candles and alerts",
+  "description": "WoW Auction House market tracker — EU commodities price history, candles and top movers",
   "workspaces": [
     "apps/*"
   ],
@@ -9,6 +9,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "dev:infra": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres redis",
     "dev:api": "npm run start:dev -w @goblin-exchange/api",
     "dev:web": "npm run dev -w @goblin-exchange/web",
     "test": "npm test --workspaces"

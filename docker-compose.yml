@@ -1,6 +1,11 @@
 # The whole app:            docker compose up            → http://localhost:8080
-# Only the infrastructure,  docker compose up -d --wait postgres redis
-# for local development     (then npm run dev:api / dev:web on the host)
+# Only the infrastructure,  npm run dev:infra   (adds docker-compose.dev.yml, which
+# for local development     publishes Postgres and Redis to the host; then
+#                           npm run dev:api / dev:web on the host)
+#
+# Only the website's port is published here. The app containers reach Postgres and
+# Redis over the internal compose network, so a Postgres or Redis already running on
+# your machine (5432/6379) can't block `docker compose up`.
 #
 # Works with no .env: every setting has a default, and with INGESTION_ENABLED=false
 # (the default here) the database is filled with seed data on first start. Put
@@ -28,10 +33,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-goblin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-goblin}
       POSTGRES_DB: ${POSTGRES_DB:-goblin_exchange}
-    ports:
-      # Published for local development (Prisma CLI, npm run dev:api). The app
-      # services don't need it: they reach Postgres over the compose network.
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    # No host port: see docker-compose.dev.yml for local development.
     volumes:
       # Postgres 18+ images keep data under /var/lib/postgresql/<major>/, so mount the parent dir
       - postgres-data:/var/lib/postgresql
@@ -45,8 +47,7 @@ services:
     image: redis:8-alpine
     # BullMQ requires noeviction: evicting keys would silently drop queued jobs
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
-    ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    # No host port: see docker-compose.dev.yml for local development.
     volumes:
       - redis-data:/data
     healthcheck:
