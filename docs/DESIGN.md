@@ -52,9 +52,15 @@ Goal: feels like the in-game auction house browser, with an original, modern loo
 - Prices are BigInt copper (1 gold = 10,000 copper): never floats, and the gold cap (10^11 copper) exceeds a 32-bit int
 - Raw auctions are not kept long-term (only latest snapshot, for v2 features)
 
-## Open decisions (decide once Blizzard API keys work)
-- Sidebar categories: keep the commodity-only list, build it from the item classes actually present in commodity data (preferred), or show the full in-game list with realm-only categories greyed out as "coming in v2"
-- Verify the hard-coded class/subclass ids in `apps/api/src/items/categories.ts` against GET /data/wow/item-class/index
+## Decisions resolved with the live API (2026-11-28)
+Checked once item metadata was backfilled (11,961 items, 11,883 with a class) and against GET /data/wow/item-class/index and /data/wow/item-class/{id}.
+- **Sidebar categories: built from the item classes actually present in commodity data.** GET /api/items/categories groups the item table by (class, subclass) and lists only the pairs that occur, so there are no empty categories and nothing is unreachable
+  - Why not the old fixed list: it missed real commodities (Glyphs 112 items, Quest Items 198, Vantus Runes 52, Housing 9, plus a few Armor, Recipe, Key and Profession items) and listed Item Enhancements (999 items) without subcategories. Going the other way, "Reagents" holds 1 item
+  - Why not the full in-game list with greyed-out realm categories: most of it would be greyed out, and it shows things the app can't do. Realm auctions are a v2 idea
+  - `categories.ts` keeps a static taxonomy (all 17 current classes, Blizzard's subclass names) for display names and order only; Miscellaneous stays last. A class or subclass it doesn't know (e.g. after an expansion) still shows, with a placeholder name and a one-time warning in the log
+  - "Present" means any item ever seen in a commodity snapshot, not only the latest one, so the sidebar doesn't change from hour to hour
+  - Miscellaneous is 91% "Junk" (2,381 items). Kept, because people do trade it; revisit if it clutters search results
+- **Hard-coded class/subclass ids: all valid.** Every id in the old list matches the live taxonomy. Only the legacy Projectile (6) and Quiver (11) classes and Blizzard's "RESERVED" placeholder subclasses are left out of the new taxonomy
 
 ## v2 ideas
 - Watchlist + price alerts (moved from v1.5)
