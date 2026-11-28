@@ -63,6 +63,9 @@ export interface CandlesResponse {
 export interface Mover {
   itemId: number
   name: string | null
+  /** null until the API has looked the item up on Blizzard */
+  icon: string | null
+  quality: string | null
   previousPrice: Copper
   currentPrice: Copper
   changePercent: number
@@ -72,6 +75,8 @@ export interface Mover {
 export interface ListedItem {
   itemId: number
   name: string | null
+  icon: string | null
+  quality: string | null
   marketPrice: Copper
   totalQuantity: number
   listingCount: number
