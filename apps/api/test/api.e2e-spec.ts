@@ -181,17 +181,24 @@ describe('REST API (e2e)', () => {
   });
 
   describe('GET /api/items/categories', () => {
-    it('returns the category tree (and is not mistaken for an item id)', async () => {
+    // Assertions only about our own items and about a class commodities never have,
+    // so they hold whatever other items the database contains.
+    it('builds the tree from the classes items have (and is not mistaken for an item id)', async () => {
       const res = await http().get('/api/items/categories').expect(200);
+      const classIds = res.body.map((c: { classId: number }) => c.classId);
 
-      const tradeGoods = res.body.find(
-        (c: { classId: number }) => c.classId === 7,
-      );
-      expect(tradeGoods.name).toBe('Trade Goods');
-      expect(tradeGoods.subcategories).toContainEqual({
-        subclassId: 9,
-        name: 'Herb',
+      // Our items' class isn't in the taxonomy: shown last, with placeholder names.
+      expect(classIds.at(-1)).toBe(CLASS);
+      expect(res.body.at(-1)).toEqual({
+        classId: CLASS,
+        name: `Class ${CLASS}`,
+        subcategories: [
+          { subclassId: 7, name: 'Subclass 7' },
+          { subclassId: 9, name: 'Subclass 9' },
+        ],
       });
+      // Weapons are in the taxonomy but are realm auctions: no items, no category.
+      expect(classIds).not.toContain(2);
     });
   });
 

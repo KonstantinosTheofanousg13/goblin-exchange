@@ -26,7 +26,7 @@ import {
   toItemSearchResults,
   toItemSummaryResponse,
 } from './items.schemas';
-import { CATEGORIES, type Category } from './categories';
+import type { Category } from './categories';
 import { type ItemSearchResult, ItemsService } from './items.service';
 
 @ApiTags('items')
@@ -49,8 +49,8 @@ export class ItemsController {
   // Declared before ':id', which would otherwise capture "categories" and reject it as a non-numeric id.
   @Get('categories')
   @ApiOkResponse({ schema: openApi(z.array(categorySchema)) })
-  categories(): Category[] {
-    return CATEGORIES;
+  categories(): Promise<Category[]> {
+    return this.items.categories();
   }
 
   @Get(':id')
