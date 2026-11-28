@@ -8,6 +8,13 @@ ARG NODE_IMAGE=node:24.18.0-bookworm-slim
 
 # ---- build: all dependencies, Prisma client, compiled JS -------------------------
 FROM ${NODE_IMAGE} AS build
+# `prisma migrate` (tools stage) runs Prisma's schema engine, a native binary that
+# links against OpenSSL, which the slim image lacks. Installed before `prisma generate`,
+# which downloads the engine build matching the OpenSSL it finds. The runtime stage
+# doesn't need it: the app's Prisma client has no native engine.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Manifests first, sources later: the slow `npm ci` layer is rebuilt only when
@@ -30,6 +37,8 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npx prisma genera
 # The build stage as is: it has the Prisma CLI, the migrations and ts-node (seed.ts).
 # Keeping these out of the runtime image keeps that image small and free of build tools.
 FROM build AS tools
+# No "new npm version available" notices in the job logs.
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 USER node
 
 # ---- runtime: production dependencies + compiled JS, non-root -------------------
