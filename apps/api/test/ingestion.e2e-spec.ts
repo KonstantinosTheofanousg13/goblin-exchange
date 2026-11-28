@@ -105,7 +105,7 @@ describe('Ingestion (e2e)', () => {
 
     const result = await ingestion.ingestCommodities();
 
-    expect(result).toMatchObject({ status: 'ingested', items: 2, auctions: 3, invalid: 0 });
+    expect(result).toMatchObject({ status: 'ingested', items: 2, newItems: 2, auctions: 3, invalid: 0 });
     const stored = await prisma.snapshot.findFirstOrThrow({
       where: { region: REGION },
       include: { prices: { orderBy: { itemId: 'asc' } } },
@@ -152,7 +152,7 @@ describe('Ingestion (e2e)', () => {
 
     const result = await ingestion.ingestCommodities();
 
-    expect(result).toMatchObject({ status: 'ingested', lastModified: LM2 });
+    expect(result).toMatchObject({ status: 'ingested', lastModified: LM2, newItems: 0 });
     expect(await prisma.snapshot.count({ where: { region: REGION } })).toBe(2);
     expect(await prisma.item.count({ where: { id: { in: [ITEM_A, ITEM_B] } } })).toBe(2);
     expect(await prisma.itemPriceHourly.count({ where: { snapshot: { region: REGION } } })).toBe(4);
