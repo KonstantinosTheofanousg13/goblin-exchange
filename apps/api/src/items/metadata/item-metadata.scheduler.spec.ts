@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   FILL_ITEM_METADATA_JOB,
+  ITEM_METADATA_AFTER_INGESTION_JOB_ID,
   ITEM_METADATA_BOOT_JOB_ID,
   ITEM_METADATA_POLL_INTERVAL_MS,
   ITEM_METADATA_SCHEDULER_ID,
@@ -59,5 +60,23 @@ describe('ItemMetadataScheduler', () => {
         removeOnFail: true,
       }),
     );
+  });
+
+  it('queues an extra run on request, deduplicated by the given job id', async () => {
+    const scheduler = await createScheduler();
+
+    await scheduler.requestRun(ITEM_METADATA_AFTER_INGESTION_JOB_ID);
+
+    expect(queue.add).toHaveBeenCalledWith(
+      FILL_ITEM_METADATA_JOB,
+      {},
+      expect.objectContaining({
+        jobId: ITEM_METADATA_AFTER_INGESTION_JOB_ID,
+        attempts: 3,
+        removeOnComplete: true,
+        removeOnFail: true,
+      }),
+    );
+    expect(queue.upsertJobScheduler).not.toHaveBeenCalled();
   });
 });

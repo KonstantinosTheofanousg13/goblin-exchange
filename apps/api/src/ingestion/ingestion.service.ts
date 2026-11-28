@@ -22,6 +22,8 @@ export type IngestionResult =
       snapshotId: number;
       lastModified: Date;
       items: number;
+      /** Item ids seen for the first time (stored without metadata yet). */
+      newItems: number;
       auctions: number;
       invalid: number;
       /** JSON payload size in bytes. */
@@ -74,9 +76,9 @@ export class IngestionService {
       this.logger.warn(`Skipped ${aggregate.invalidCount} listings with an unexpected shape`);
     }
 
-    let snapshotId: number;
+    let stored: { snapshotId: number; newItems: number };
     try {
-      snapshotId = await this.store(region, lastModified, aggregate.auctionCount, aggregate.items);
+      stored = await this.store(region, lastModified, aggregate.auctionCount, aggregate.items);
     } catch (error) {
       if (isUniqueViolation(error)) {
         this.logger.log(`Snapshot ${lastModified.toISOString()} was stored by another run`);
@@ -88,7 +90,8 @@ export class IngestionService {
     const finishedAt = performance.now();
     const durationMs = Math.round(finishedAt - startedAt);
     this.logger.log(
-      `Ingested snapshot ${lastModified.toISOString()}: ${aggregate.items.length} items, ` +
+      `Ingested snapshot ${lastModified.toISOString()}: ${aggregate.items.length} items ` +
+        `(${stored.newItems} new), ` +
         `${aggregate.auctionCount} auctions, ${formatMegabytes(aggregate.payloadBytes)} ` +
         `in ${formatSeconds(durationMs)} ` +
         `(request ${formatSeconds(downloadStartedAt - startedAt)}, ` +
@@ -97,9 +100,10 @@ export class IngestionService {
     );
     return {
       status: 'ingested',
-      snapshotId,
+      snapshotId: stored.snapshotId,
       lastModified,
       items: aggregate.items.length,
+      newItems: stored.newItems,
       auctions: aggregate.auctionCount,
       invalid: aggregate.invalidCount,
       payloadBytes: aggregate.payloadBytes,
@@ -113,15 +117,16 @@ export class IngestionService {
     lastModified: Date,
     auctionCount: number,
     items: ItemAggregate[],
-  ): Promise<number> {
+  ): Promise<{ snapshotId: number; newItems: number }> {
     return this.prisma.$transaction(
       async (tx) => {
         // First, so a duplicate snapshot fails fast on the unique constraint.
         const snapshot = await tx.snapshot.create({
           data: { region, lastModified, auctionCount },
         });
-        // New item ids get a bare row; ItemsModule fills in names later.
-        await tx.item.createMany({
+        // New item ids get a bare row; the item metadata job fills in names later.
+        // With skipDuplicates (ON CONFLICT DO NOTHING), `count` is the number of new ids.
+        const { count: newItems } = await tx.item.createMany({
           data: items.map((item) => ({ id: item.itemId })),
           skipDuplicates: true,
         });
@@ -138,7 +143,7 @@ export class IngestionService {
             })),
           });
         }
-        return snapshot.id;
+        return { snapshotId: snapshot.id, newItems };
       },
       { timeout: TRANSACTION_TIMEOUT_MS },
     );

@@ -18,5 +18,7 @@ import { ItemMetadataService } from './item-metadata.service';
     ItemMetadataProcessor,
     ItemMetadataScheduler,
   ],
+  // IngestionModule asks for a run after storing new items.
+  exports: [ItemMetadataScheduler],
 })
 export class ItemMetadataModule {}

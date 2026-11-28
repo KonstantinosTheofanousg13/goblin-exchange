@@ -24,7 +24,8 @@ const JOB_OPTIONS: JobsOptions = {
 
 /**
  * Registers the recurring metadata job on startup and queues one run now, the same
- * way IngestionScheduler does (see there for why the boot run is needed).
+ * way IngestionScheduler does (see there for why the boot run is needed). Also lets
+ * ingestion ask for a run right after it stored new items (`requestRun`).
  */
 @Injectable()
 export class ItemMetadataScheduler implements OnApplicationBootstrap {
@@ -38,18 +39,22 @@ export class ItemMetadataScheduler implements OnApplicationBootstrap {
       { every: ITEM_METADATA_POLL_INTERVAL_MS },
       { name: FILL_ITEM_METADATA_JOB, opts: JOB_OPTIONS },
     );
+    await this.requestRun(ITEM_METADATA_BOOT_JOB_ID);
+    this.logger.log(
+      `Item metadata lookup scheduled every ${ITEM_METADATA_POLL_INTERVAL_MS / 60_000} minutes, first run queued now`,
+    );
+  }
+
+  /**
+   * Queues a one-off run now, besides the 15-minute schedule. The fixed `jobId`
+   * deduplicates: while a job with that id is waiting or running, adding it again is
+   * a no-op. Removing it when done lets the next request add it again.
+   */
+  async requestRun(jobId: string): Promise<void> {
     await this.queue.add(
       FILL_ITEM_METADATA_JOB,
       {},
-      {
-        ...JOB_OPTIONS,
-        jobId: ITEM_METADATA_BOOT_JOB_ID,
-        removeOnComplete: true,
-        removeOnFail: true,
-      },
-    );
-    this.logger.log(
-      `Item metadata lookup scheduled every ${ITEM_METADATA_POLL_INTERVAL_MS / 60_000} minutes, first run queued now`,
+      { ...JOB_OPTIONS, jobId, removeOnComplete: true, removeOnFail: true },
     );
   }
 }
