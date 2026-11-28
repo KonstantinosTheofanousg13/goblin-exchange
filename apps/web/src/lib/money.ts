@@ -44,11 +44,17 @@ export function formatGold(gold: number): string {
   return `${gold.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}g`
 }
 
-/** +12.5% / -3.25% / — */
+/**
+ * +12.50% / -3.25% / — . From 1,000% on, no decimals and compact like quantities
+ * (+1,235% / +740k% / +2.12M%): two decimals mean nothing there, and the extra
+ * width squeezes the item names in narrow tables.
+ */
 export function formatChange(percent: number | null): string {
   if (percent === null) return '—'
-  const sign = percent > 0 ? '+' : ''
-  return `${sign}${percent.toFixed(2)}%`
+  const sign = percent > 0 ? '+' : percent < 0 ? '-' : ''
+  const magnitude = Math.abs(percent)
+  if (magnitude < 1000) return `${percent > 0 ? '+' : ''}${percent.toFixed(2)}%`
+  return `${sign}${formatQuantity(Math.round(magnitude))}%`
 }
 
 /** 1234 → "1,234", 1234567 → "1.23M" */

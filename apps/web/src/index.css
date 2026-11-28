@@ -262,7 +262,11 @@ button {
 /* ---- Panels and item tables ---- */
 .pulse {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  /* Side by side only when each panel gets 480px: enough for price, change and the
+     7-day sparkline plus a (truncated) name. Narrower, the panels stack. At the page's
+     1280px cap, panels are ~509px, so wide windows still get two columns.
+     min(100%, …) keeps the minimum from overflowing on small screens. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   gap: 16px;
 }
 .panel {
@@ -271,6 +275,9 @@ button {
   border-radius: 10px;
   padding: 14px 14px 6px;
   min-width: 0;
+  /* Last resort: if a table still doesn't fit, it scrolls inside its panel
+     instead of spilling into the next one. */
+  overflow-x: auto;
 }
 .panel-up {
   border-top: 2px solid var(--up);
@@ -338,11 +345,19 @@ tr:last-child td {
 .item-row:hover .item-name {
   text-decoration: underline;
 }
+/* The item column takes the space the numeric columns leave, and its name is
+   truncated with an ellipsis. max-width: 0 stops the long name from widening the
+   table (cells otherwise grow to fit nowrap text); width: 100% then gives the column
+   all remaining space. Numbers are never cut. */
+.item-table td:first-child {
+  width: 100%;
+  max-width: 0;
+}
 .item-cell {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 280px;
+  min-width: 0;
 }
 .item-cell .item-name {
   overflow: hidden;

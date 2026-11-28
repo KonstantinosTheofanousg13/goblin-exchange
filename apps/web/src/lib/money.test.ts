@@ -38,6 +38,11 @@ describe('money', () => {
     [-3.25, '-3.25%'],
     [0, '0.00%'],
     [null, '—'],
+    [999.994, '+999.99%'],
+    [1234.56, '+1,235%'],
+    [740_175, '+740k%'],
+    [2_115_294, '+2.12M%'],
+    [-1500, '-1,500%'],
   ])('formats change %s as %s', (percent, expected) => {
     expect(formatChange(percent)).toBe(expected)
   })
