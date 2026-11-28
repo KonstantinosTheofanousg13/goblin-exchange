@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # Same images as docker-compose.yml; e2e tests run against them.
+    # Same images as compose.yaml; e2e tests run against them.
     services:
       postgres:
         image: postgres:18-alpine
@@ -64,9 +64,7 @@ jobs:
       - name: Unit tests
         run: npm test -w @goblin-exchange/api
 
-      - name: Apply migrations
-        run: npm run db:deploy -w @goblin-exchange/api
-
+      # Creates and migrates its own goblin_exchange_test database (test/support/global-setup.ts).
       - name: E2E tests
         run: npm run test:e2e -w @goblin-exchange/api
 

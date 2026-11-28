@@ -24,27 +24,34 @@ export interface FakeResponse {
 /**
  * A tiny WireMock-style server for tests: a real HTTP server on 127.0.0.1
  * with a random port. Queue responses with `enqueue`, inspect what the code
- * sent via `requests`. Unexpected requests get a 500 and are still recorded.
+ * sent via `requests`. When the queue is empty, the `handle` function (if
+ * set) answers instead: useful when requests run concurrently and their order
+ * isn't fixed. Unexpected requests get a 500 and are still recorded.
  *
  * Point the code under test at `baseUrl`, so tests can never reach a real API.
  */
 export class FakeHttpServer {
   readonly requests: RecordedRequest[] = [];
   private readonly responses: FakeResponse[] = [];
+  private handler?: (request: RecordedRequest) => FakeResponse | undefined;
   private readonly server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => chunks.push(chunk));
     req.on('end', async () => {
-      this.requests.push({
+      const request: RecordedRequest = {
         method: req.method ?? '',
         path: req.url ?? '',
         headers: req.headers,
         body: Buffer.concat(chunks).toString('utf8'),
-      });
-      const next = this.responses.shift() ?? {
-        status: 500,
-        body: { error: 'FakeHttpServer: no response queued for this request' },
       };
+      this.requests.push(request);
+      const next = this.responses.shift() ??
+        this.handler?.(request) ?? {
+          status: 500,
+          body: {
+            error: 'FakeHttpServer: no response queued for this request',
+          },
+        };
       await next.gate;
       res.writeHead(next.status, {
         'Content-Type': 'application/json',
@@ -63,6 +70,13 @@ export class FakeHttpServer {
 
   enqueue(...responses: FakeResponse[]): void {
     this.responses.push(...responses);
+  }
+
+  /** Answers requests by content once the queue is empty (undefined → the default 500). */
+  handle(
+    handler: (request: RecordedRequest) => FakeResponse | undefined,
+  ): void {
+    this.handler = handler;
   }
 
   start(): Promise<void> {
