@@ -21,6 +21,8 @@ describe('REST API (e2e)', () => {
   const [HERB, ORE] = [BASE_ID, BASE_ID + 1];
   const TAG = `zz${process.pid}`; // unique text so name search only finds our items
   const CLASS = 999; // a class id no seeded or real item uses, so category filters only find our items
+  const HERB_ICON =
+    'https://render.worldofwarcraft.com/eu/icons/56/test_herb.jpg';
 
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -66,6 +68,7 @@ describe('REST API (e2e)', () => {
         {
           id: HERB,
           name: `Mycobloom ${TAG}`,
+          icon: HERB_ICON,
           quality: 'COMMON',
           classId: CLASS,
           subclassId: 9,
@@ -118,7 +121,7 @@ describe('REST API (e2e)', () => {
         {
           id: HERB,
           name: `Mycobloom ${TAG}`,
-          icon: null,
+          icon: HERB_ICON,
           quality: 'COMMON',
           classId: CLASS,
           subclassId: 9,
@@ -320,12 +323,19 @@ describe('REST API (e2e)', () => {
         {
           itemId: HERB,
           name: `Mycobloom ${TAG}`,
+          icon: HERB_ICON,
+          quality: 'COMMON',
           previousPrice: '100000000000',
           currentPrice: '110000000000',
           changePercent: 10,
           totalQuantity: 600,
         },
-        expect.objectContaining({ itemId: ORE, changePercent: -20 }),
+        // No icon yet (not looked up), but the field is there.
+        expect.objectContaining({
+          itemId: ORE,
+          icon: null,
+          changePercent: -20,
+        }),
       ]);
     });
 
@@ -361,6 +371,8 @@ describe('REST API (e2e)', () => {
         {
           itemId: HERB,
           name: `Mycobloom ${TAG}`,
+          icon: HERB_ICON,
+          quality: 'COMMON',
           marketPrice: '110000000000',
           totalQuantity: 600,
           listingCount: 3,
