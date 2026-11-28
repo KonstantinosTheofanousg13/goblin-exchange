@@ -8,10 +8,13 @@
  * - Deterministic (seeded PRNG): every run produces the same data.
  *
  * Refuses to run if the database already has snapshots, unless --force.
+ * With --if-empty (Docker Compose), seeds only an empty database and only when
+ * INGESTION_ENABLED is false; otherwise it does nothing and exits successfully.
  * Before ingesting real data, wipe it: `npx prisma migrate reset` (in apps/api).
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { config } from 'dotenv';
+import { isIngestionEnabled } from '../src/config/env.schema';
 import { PrismaClient } from '../src/generated/prisma/client';
 
 config({ path: ['.env', '../../.env'], quiet: true });
@@ -111,11 +114,35 @@ function gaussian(random: () => number): number {
 
 async function main() {
   const force = process.argv.includes('--force');
+  const ifEmpty = process.argv.includes('--if-empty');
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
 
   try {
+    // --if-empty (used by the Docker Compose seed service, which runs on every
+    // `docker compose up`): seed only a brand-new database, and only when this setup
+    // won't ingest real data. Otherwise do nothing and exit 0, so services waiting
+    // for the seed to finish still start.
+    if (ifEmpty) {
+      if (isIngestionEnabled(process.env)) {
+        console.log(
+          'INGESTION_ENABLED is true: real data will be ingested, so no seed data.',
+        );
+        return;
+      }
+      const [items, snapshots] = await Promise.all([
+        prisma.item.count(),
+        prisma.snapshot.count(),
+      ]);
+      if (items > 0 || snapshots > 0) {
+        console.log(
+          `Database already has data (${items} items, ${snapshots} snapshots): not seeding.`,
+        );
+        return;
+      }
+    }
+
     // Item metadata is always upserted, so re-running the seed after a schema change
     // (e.g. new category columns) updates existing items without wiping price history.
     for (const [i, [name, quality]] of ITEMS.entries()) {

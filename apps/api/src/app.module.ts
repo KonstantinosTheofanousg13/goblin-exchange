@@ -4,6 +4,7 @@ import { ConditionalModule, ConfigModule, ConfigService } from '@nestjs/config';
 import { ResilienceModule } from '@nestjs/resilience';
 import { blizzardConfig } from './config/blizzard.config';
 import { type Env, envSchema, isIngestionEnabled } from './config/env.schema';
+import { HealthModule } from './health/health.module';
 import { IngestionModule } from './ingestion/ingestion.module';
 import { ItemMetadataModule } from './items/metadata/item-metadata.module';
 import { ItemsModule } from './items/items.module';
@@ -54,6 +55,7 @@ function whenIngestionEnabled(module: Type, description: string) {
     whenIngestionEnabled(ItemMetadataModule, 'item metadata lookup'),
     MarketModule,
     ItemsModule,
+    HealthModule,
   ],
 })
 export class AppModule {}

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     // Dev only: forward API calls to the NestJS app, so the browser sees one origin (no CORS).
-    // In production NestJS serves the built frontend itself.
+    // In Docker, nginx does the same for the built site (apps/web/nginx.conf).
     proxy: {
       '/api': 'http://localhost:3000',
     },

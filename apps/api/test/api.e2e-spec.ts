@@ -202,6 +202,14 @@ describe('REST API (e2e)', () => {
     });
   });
 
+  describe('GET /api/health', () => {
+    it('reports ok when the database answers', async () => {
+      const res = await http().get('/api/health').expect(200);
+
+      expect(res.body).toEqual({ status: 'ok' });
+    });
+  });
+
   describe('GET /api/items/:id', () => {
     it('returns the summary with prices as strings', async () => {
       const res = await http().get(`/api/items/${HERB}`).expect(200);
@@ -371,6 +379,7 @@ describe('REST API (e2e)', () => {
       const paths = res.body.paths;
 
       expect(Object.keys(paths).sort()).toEqual([
+        '/api/health',
         '/api/items',
         '/api/items/categories',
         '/api/items/{id}',
