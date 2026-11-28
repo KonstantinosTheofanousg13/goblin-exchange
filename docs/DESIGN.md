@@ -29,7 +29,7 @@ Runs locally only: there is no deployment. It collects data only while I have it
 - BlizzardModule — OAuth token cache, HTTP client with retries/backoff
 - IngestionModule — hourly job: fetch → stream-parse → per-item aggregates → batch insert; idempotent per snapshot
 - MarketModule — hourly → daily OHLC rollups, top movers
-- ItemsModule — item name, quality, icon URL and item class/subclass, cached from Blizzard's item and item-media endpoints (background job for items with missing metadata; rate-limited)
+- ItemsModule — item name, quality, icon URL and item class/subclass, cached from Blizzard's item and item-media endpoints (background job for items with missing metadata; rate-limited). It polls the item table every 15 minutes, and ingestion also queues a run as soon as a snapshot adds new items, so names appear within a minute instead of waiting for the next poll
 - REST API — controllers live in their feature modules (ItemsModule, MarketModule), Nest convention; served under /api, OpenAPI docs at /docs
 
 ## Frontend (v1.1 redesign)
