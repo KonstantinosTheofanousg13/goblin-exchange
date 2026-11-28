@@ -24,9 +24,16 @@ export type MostListedQuery = z.output<typeof mostListedQuerySchema>;
 
 // ---- Responses ----
 
+/** Icon and quality, as on item search results; null until the item metadata job has looked the item up. */
+const itemLookFields = {
+  icon: z.string().nullable().describe("Icon URL on Blizzard's render CDN"),
+  quality: z.string().nullable().describe('Blizzard quality type, e.g. COMMON, RARE, EPIC'),
+};
+
 export const moverResponseSchema = z.object({
   itemId: z.number().int(),
   name: z.string().nullable(),
+  ...itemLookFields,
   previousPrice: copperSchema,
   currentPrice: copperSchema,
   changePercent: z.number(),
@@ -37,6 +44,7 @@ export type MoverResponse = z.infer<typeof moverResponseSchema>;
 export const listedItemResponseSchema = z.object({
   itemId: z.number().int(),
   name: z.string().nullable(),
+  ...itemLookFields,
   marketPrice: copperSchema,
   totalQuantity: z.number().int(),
   listingCount: z.number().int(),

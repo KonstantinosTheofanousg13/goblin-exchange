@@ -258,7 +258,7 @@ function MoversPanel({
       {movers.data && movers.data.length > 0 && (
         <ItemTable head={['Price', 'Change', '7 days']}>
           {movers.data.slice(0, limit).map((m) => (
-            <ItemRow key={m.itemId} id={m.itemId} name={m.name}>
+            <ItemRow key={m.itemId} id={m.itemId} name={m.name} icon={m.icon} quality={m.quality}>
               <td className="num">
                 <Money copper={m.currentPrice} />
               </td>
@@ -287,7 +287,7 @@ function ListedPanel({ limit = 10 }: { limit?: number }) {
       {listed.data && listed.data.length > 0 && (
         <ItemTable head={['Price', 'Listed', '7 days']}>
           {listed.data.slice(0, limit).map((item) => (
-            <ItemRow key={item.itemId} id={item.itemId} name={item.name}>
+            <ItemRow key={item.itemId} id={item.itemId} name={item.name} icon={item.icon} quality={item.quality}>
               <td className="num">
                 <Money copper={item.marketPrice} />
               </td>

@@ -166,6 +166,8 @@ describe('Market (e2e)', () => {
         {
           itemId: A,
           name: `Item ${A}`,
+          icon: null,
+          quality: null,
           previousPrice: 100n,
           currentPrice: 150n,
           changePercent: 50,
@@ -226,7 +228,15 @@ describe('Market (e2e)', () => {
       const listed = await market.getMostListed(2);
 
       expect(listed).toEqual([
-        { itemId: B, name: `Item ${B}`, marketPrice: 200n, totalQuantity: 50, listingCount: 1 },
+        {
+          itemId: B,
+          name: `Item ${B}`,
+          icon: null,
+          quality: null,
+          marketPrice: 200n,
+          totalQuantity: 50,
+          listingCount: 1,
+        },
         expect.objectContaining({ itemId: C, totalQuantity: 20 }),
       ]);
     });

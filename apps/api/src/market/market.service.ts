@@ -25,6 +25,9 @@ export interface Candle {
 export interface Mover {
   itemId: number;
   name: string | null;
+  /** Icon URL and quality from the item metadata job; null until it has looked the item up. */
+  icon: string | null;
+  quality: string | null;
   previousPrice: bigint;
   currentPrice: bigint;
   /** Percent change, e.g. 12.5 for +12.5%. A ratio, so a float is fine here (prices stay BigInt). */
@@ -35,6 +38,8 @@ export interface Mover {
 export interface ListedItem {
   itemId: number;
   name: string | null;
+  icon: string | null;
+  quality: string | null;
   marketPrice: bigint;
   totalQuantity: number;
   listingCount: number;
@@ -120,6 +125,8 @@ export class MarketService {
       SELECT
         cur.item_id                                               AS "itemId",
         i.name                                                    AS "name",
+        i.icon                                                    AS "icon",
+        i.quality                                                 AS "quality",
         prev.market_price                                         AS "previousPrice",
         cur.market_price                                          AS "currentPrice",
         ${changePercent(Prisma.sql`cur.market_price`, Prisma.sql`prev.market_price`)} AS "changePercent",
@@ -142,6 +149,8 @@ export class MarketService {
       SELECT
         p.item_id        AS "itemId",
         i.name           AS "name",
+        i.icon           AS "icon",
+        i.quality        AS "quality",
         p.market_price   AS "marketPrice",
         p.total_quantity AS "totalQuantity",
         p.listing_count  AS "listingCount"
