@@ -8,7 +8,7 @@ Every hour Blizzard publishes a snapshot of all commodity listings in the EU (he
 - **Top movers**: the items whose price rose or fell the most
 - **Browse and search** items by name and category, with icons and quality colours
 
-Under the hood it's a small market-data pipeline: snapshot ingestion → time series → candles. Full design: [docs/DESIGN.md](docs/DESIGN.md).
+Under the hood it's a small market-data pipeline: snapshot ingestion → time series → candles.
 
 ## Tech stack
 
