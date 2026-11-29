@@ -53,33 +53,3 @@ The first run builds the images and takes a few minutes. With no extra setup, th
    ```
 
 Prices appear within seconds. Item names and icons are fetched in the background: the first ones show up within a minute, all ~12,000 items take about 40 minutes (Blizzard allows 10 requests per second). Data is only collected while the app runs, so gaps in the history are normal.
-
-## Local development
-
-For working on the code, run Postgres and Redis in Docker and the API and website with Node, so they reload on every change.
-
-**You also need:** Node.js 24 (see [`.nvmrc`](.nvmrc); with nvm, run `nvm install`). Ports 5432, 6379, 3000 and 5173 must be free (or change them in `.env`).
-
-```bash
-cp .env.example .env     # first: npm install reads DATABASE_URL from it
-npm install              # from the repo root only (npm workspaces)
-
-npm run dev:infra                           # start Postgres + Redis
-npm run db:deploy -w @goblin-exchange/api   # create the tables
-```
-
-Choose your data in `.env`:
-
-- **Real data:** Blizzard keys set and `INGESTION_ENABLED=true`.
-- **Sample data:** `INGESTION_ENABLED=false`, then load it with `npm run db:seed -w @goblin-exchange/api`.
-
-Then, in two terminals:
-
-```bash
-npm run dev:api   # API on http://localhost:3000 (docs at /docs)
-npm run dev:web   # website on http://localhost:5173
-```
-
-Open <http://localhost:5173>. Run the tests with `npm test`. Stop the database with `docker compose stop`.
-
-Both ways of running share the same Docker volumes, so your data stays when you switch. Don't run both with real data at the same time: they'd share your Blizzard rate limit.
