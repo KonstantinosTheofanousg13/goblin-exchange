@@ -103,6 +103,9 @@ describe('Item metadata (e2e)', () => {
       region: 'eu',
       oauthTokenUrl: `${blizzard.baseUrl}/token`,
       apiBaseUrl: blizzard.baseUrl,
+      locale: 'en_GB',
+      commoditiesTimeoutMs: 120_000,
+      itemTimeoutMs: 10_000,
     };
     const moduleRef = await Test.createTestingModule({
       imports: [

@@ -13,6 +13,11 @@ export const blizzardConfig = registerAs('blizzard', () => {
     region: env.BLIZZARD_REGION,
     oauthTokenUrl: 'https://oauth.battle.net/token',
     apiBaseUrl: `https://${env.BLIZZARD_REGION}.api.blizzard.com`,
+    // Not an env var: the item schema expects names as plain strings, which only a
+    // single locale returns. v1 is EU-only, so en_GB.
+    locale: 'en_GB',
+    commoditiesTimeoutMs: env.BLIZZARD_COMMODITIES_TIMEOUT_MS,
+    itemTimeoutMs: env.BLIZZARD_ITEM_TIMEOUT_MS,
   };
 });
 

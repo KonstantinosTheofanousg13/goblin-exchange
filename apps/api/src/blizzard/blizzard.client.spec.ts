@@ -65,6 +65,9 @@ describe('BlizzardClient', () => {
       region: 'eu',
       oauthTokenUrl: `${blizzard.baseUrl}/token`,
       apiBaseUrl: blizzard.baseUrl,
+      locale: 'en_GB',
+      commoditiesTimeoutMs: 120_000,
+      itemTimeoutMs: 10_000,
       ...overrides,
     };
     // Real BlizzardAuthService and real resilience policy, talking to the fake server.
