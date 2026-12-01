@@ -13,15 +13,8 @@ import { BlizzardAuthService } from './blizzard-auth.service';
 import { BlizzardApiError } from './blizzard.errors';
 import { BLIZZARD_RESILIENCE_OPTIONS } from './blizzard.resilience';
 
-/** The commodities payload is tens of MB; allow time for the whole download. */
-const COMMODITIES_TIMEOUT_MS = 120_000;
-/** Item and media responses are a few KB. */
-const ITEM_TIMEOUT_MS = 10_000;
 const POLICY_NAME = 'blizzard';
-/** v1 is EU-only; en_GB makes Blizzard return names as plain strings, not all locales. */
-const LOCALE = 'en_GB';
 
-/** The fields we use from GET /data/wow/item/{id} (extra fields are ignored). */
 const itemSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
@@ -31,7 +24,6 @@ const itemSchema = z.object({
   media: z.object({ id: z.number().int().positive() }),
 });
 
-/** GET /data/wow/media/item/{id}: a list of assets, one of them the icon. */
 const itemMediaSchema = z.object({
   assets: z.array(z.object({ key: z.string(), value: z.url() })).default([]),
 });
@@ -39,22 +31,15 @@ const itemMediaSchema = z.object({
 export interface ItemDetails {
   id: number;
   name: string;
-  /** Blizzard's quality type, e.g. COMMON, RARE, EPIC. */
   quality: string;
   classId: number;
   subclassId: number;
-  /** Id for fetchItemIcon (usually, but not always, the item id). */
   mediaId: number;
 }
 
 export type CommoditiesResult =
-  /** Nothing changed since `ifModifiedSince`: skip this run. */
-  | { status: 'not-modified' }
-  /**
-   * A new snapshot. `body` is the raw JSON as a Node stream: parse it
-   * incrementally, never buffer it whole. The caller must consume or destroy it.
-   */
-  | { status: 'ok'; lastModified: Date; body: Readable };
+    | { status: 'not-modified' }
+    | { status: 'ok'; lastModified: Date; body: Readable };
 
 @Injectable()
 export class BlizzardClient {
@@ -68,9 +53,7 @@ export class BlizzardClient {
     resilienceEvents: ResilienceEvents,
     @Inject(BLIZZARD_RESILIENCE_OPTIONS) resilienceOptions: ResiliencePreset,
   ) {
-    // Create the policy once: it holds state (and would hold a breaker's, if we add one).
     this.policy = resilience.create(resilienceOptions, POLICY_NAME);
-
     resilienceEvents.events$.subscribe((event) => {
       if (event.type === 'retry' && event.policy === POLICY_NAME) {
         const reason =
@@ -149,7 +132,7 @@ export class BlizzardClient {
     const response = await this.request(
       url,
       signal,
-      COMMODITIES_TIMEOUT_MS,
+      this.config.commoditiesTimeoutMs,
       ifModifiedSince,
     );
     if (response.status === 304) {
@@ -190,9 +173,9 @@ export class BlizzardClient {
   ): Promise<T | null> {
     const url = new URL(path, this.config.apiBaseUrl);
     url.searchParams.set('namespace', `static-${this.config.region}`);
-    url.searchParams.set('locale', LOCALE);
+    url.searchParams.set('locale', this.config.locale);
 
-    const response = await this.request(url, signal, ITEM_TIMEOUT_MS);
+    const response = await this.request(url, signal, this.config.itemTimeoutMs);
     if (response.status === 404) {
       await response.body?.cancel();
       return null;

@@ -65,6 +65,9 @@ describe('Ingestion (e2e)', () => {
       region: REGION as BlizzardConfig['region'],
       oauthTokenUrl: `${blizzard.baseUrl}/token`,
       apiBaseUrl: blizzard.baseUrl,
+      locale: 'en_GB',
+      commoditiesTimeoutMs: 120_000,
+      itemTimeoutMs: 10_000,
     };
     // The pieces IngestionService needs, without BullMQ: no schedulers or workers in this test.
     const moduleRef = await Test.createTestingModule({

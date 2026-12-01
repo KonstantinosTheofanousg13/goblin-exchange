@@ -5,7 +5,9 @@
  * - 30 made-up items with ids in a reserved range (990_000_001+), so they can't
  *   collide with real Blizzard item ids.
  * - One snapshot per hour for the last 21 days, prices following a random walk.
- * - Deterministic (seeded PRNG): every run produces the same data.
+ * - Deterministic prices (seeded PRNG): every run produces the same price series;
+ *   timestamps are relative to now, so --force twice in the same hour hits the
+ *   snapshot unique constraint.
  *
  * Refuses to run if the database already has snapshots, unless --force.
  * With --if-empty (Docker Compose), seeds only an empty database and only when
@@ -235,4 +237,7 @@ async function main() {
   }
 }
 
-void main();
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -16,6 +16,9 @@ describe('BlizzardAuthService', () => {
       // Points at the local fake server, so tests can never reach the real Blizzard.
       oauthTokenUrl: `${blizzard.baseUrl}/token`,
       apiBaseUrl: blizzard.baseUrl,
+      locale: 'en_GB',
+      commoditiesTimeoutMs: 120_000,
+      itemTimeoutMs: 10_000,
       ...overrides,
     };
     const moduleRef = await Test.createTestingModule({

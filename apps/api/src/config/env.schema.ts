@@ -42,6 +42,17 @@ export const envSchema = z
     BLIZZARD_CLIENT_ID: optionalString,
     BLIZZARD_CLIENT_SECRET: optionalString,
     BLIZZARD_REGION: z.enum(['eu']).default('eu'),
+    // The commodities payload is tens of MB; item and media responses are a few KB.
+    BLIZZARD_COMMODITIES_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(120_000),
+    BLIZZARD_ITEM_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(10_000),
   })
   // Fail fast: an instance that should ingest but has no credentials would boot
   // "healthy" and never collect data. Like @NotBlank on a Spring
