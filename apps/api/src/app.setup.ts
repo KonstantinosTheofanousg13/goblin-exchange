@@ -9,8 +9,6 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api');
   // Validates every @Body/@Query/@Param that declares { schema } (Zod here); 400 on failure.
   app.useGlobalPipes(new StandardSchemaValidationPipe());
-  // Run onModuleDestroy hooks (e.g. closing the DB pool) on SIGTERM/SIGINT.
-  app.enableShutdownHooks();
 
   const config = new DocumentBuilder()
     .setTitle('Goblin Exchange API')

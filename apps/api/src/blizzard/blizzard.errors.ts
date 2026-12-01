@@ -1,6 +1,4 @@
-/** Failure to obtain an OAuth token. `status` is set when Blizzard answered with an HTTP error. */
-export class BlizzardAuthError extends Error {
-  override readonly name = 'BlizzardAuthError';
+export abstract class BlizzardError extends Error {
   constructor(
     message: string,
     readonly status?: number,
@@ -9,13 +7,10 @@ export class BlizzardAuthError extends Error {
   }
 }
 
-/** Failure calling the Blizzard Game Data API. `status` is set when Blizzard answered with an HTTP error. */
-export class BlizzardApiError extends Error {
+export class BlizzardAuthError extends BlizzardError {
+  override readonly name = 'BlizzardAuthError';
+}
+
+export class BlizzardApiError extends BlizzardError {
   override readonly name = 'BlizzardApiError';
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message);
-  }
 }

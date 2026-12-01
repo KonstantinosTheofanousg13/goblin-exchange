@@ -1,5 +1,5 @@
 import type { ResiliencePreset } from '@nestjs/resilience';
-import { BlizzardApiError, BlizzardAuthError } from './blizzard.errors';
+import { BlizzardError } from './blizzard.errors';
 
 /** DI token for the policy options, so tests can swap in a fast backoff. */
 export const BLIZZARD_RESILIENCE_OPTIONS = Symbol(
@@ -13,7 +13,7 @@ export const BLIZZARD_RESILIENCE_OPTIONS = Symbol(
  * Everything else (other 4xx, missing credentials, bad response shape) fails immediately.
  */
 export function isTransientBlizzardError(error: unknown): boolean {
-  if (error instanceof BlizzardApiError || error instanceof BlizzardAuthError) {
+  if (error instanceof BlizzardError) {
     const { status } = error;
     return (
       status !== undefined &&
