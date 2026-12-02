@@ -1,41 +1,49 @@
+/**
+ * Price history as a clean gold line with a soft fill, and a hover card with the date, price
+ * (in coins) and listed amount. Hourly and daily data both plot each period's closing market
+ * price. TradingView Lightweight Charts; its logo is off because the footer credits it instead.
+ */
 import {
-  CandlestickSeries,
+  AreaSeries,
   ColorType,
   createChart,
-  HistogramSeries,
+  CrosshairMode,
   type IChartApi,
   type ISeriesApi,
-  LineSeries,
+  LineStyle,
+  type MouseEventParams,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Candle, CandleInterval } from '../lib/api'
-import { copperToGold, formatGold, formatQuantity } from '../lib/money'
+import { copperToGold, formatAxisPrice, formatQuantity } from '../lib/money'
+import { Money } from './Money'
 
 const COLORS = {
-  text: '#9aa4b2',
-  grid: '#1f2630',
-  up: '#3fb950',
-  down: '#f85149',
-  line: '#e3b341',
-  volume: 'rgba(227, 179, 65, 0.35)',
+  text: '#9a8f7c',
+  grid: 'rgba(51, 41, 27, 0.6)',
+  line: '#e8b84a',
+  fillTop: 'rgba(232, 184, 74, 0.28)',
+  fillBottom: 'rgba(232, 184, 74, 0.02)',
+  crosshair: 'rgba(217, 168, 69, 0.5)',
+}
+const CARD_WIDTH = 190
+
+interface Hover {
+  x: number
+  y: number
+  candle: Candle
 }
 
-/**
- * Market price (in gold) with average listed quantity underneath as a volume-like
- * histogram. Daily data is drawn as candles; hourly data as a line, because
- * Blizzard publishes about one snapshot per hour, so an hourly "candle" would be
- * a single price (open = high = low = close).
- * Uses TradingView Lightweight Charts; its attribution logo stays on, as its licence asks.
- */
+const toTime = (iso: string) => (Date.parse(iso) / 1000) as UTCTimestamp
+
 export function PriceChart({ candles, interval }: { candles: Candle[]; interval: CandleInterval }) {
   const container = useRef<HTMLDivElement>(null)
   const chart = useRef<IChartApi | null>(null)
-  const priceSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
-  const lineSeries = useRef<ISeriesApi<'Line'> | null>(null)
-  const quantitySeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const priceSeries = useRef<ISeriesApi<'Area'> | null>(null)
+  const byTime = useRef(new Map<number, Candle>())
+  const [hover, setHover] = useState<Hover | null>(null)
 
-  // Create the chart once; React only feeds it data afterwards.
   useEffect(() => {
     if (!container.current) return
     const c = createChart(container.current, {
@@ -44,63 +52,71 @@ export function PriceChart({ candles, interval }: { candles: Candle[]; interval:
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: COLORS.text,
         fontFamily: 'inherit',
+        attributionLogo: false,
       },
-      grid: { vertLines: { color: COLORS.grid }, horzLines: { color: COLORS.grid } },
-      timeScale: { timeVisible: true, secondsVisible: false, borderColor: COLORS.grid },
-      rightPriceScale: { borderColor: COLORS.grid },
-      // No chart-wide localization.priceFormatter: it would override each series'
-      // own format and label the quantity pane in gold.
+      grid: { vertLines: { visible: false }, horzLines: { color: COLORS.grid } },
+      crosshair: {
+        mode: CrosshairMode.Magnet,
+        vertLine: { color: COLORS.crosshair, style: LineStyle.Dashed, labelVisible: false },
+        horzLine: { visible: false, labelVisible: false },
+      },
+      timeScale: { timeVisible: true, secondsVisible: false, borderVisible: false },
+      rightPriceScale: { borderVisible: false },
     })
-    priceSeries.current = c.addSeries(CandlestickSeries, {
-      upColor: COLORS.up,
-      downColor: COLORS.down,
-      wickUpColor: COLORS.up,
-      wickDownColor: COLORS.down,
-      borderVisible: false,
-      priceFormat: { type: 'custom', formatter: formatGold, minMove: 0.0001 },
-    })
-    lineSeries.current = c.addSeries(LineSeries, {
-      color: COLORS.line,
+    priceSeries.current = c.addSeries(AreaSeries, {
+      lineColor: COLORS.line,
+      topColor: COLORS.fillTop,
+      bottomColor: COLORS.fillBottom,
       lineWidth: 2,
-      priceFormat: { type: 'custom', formatter: formatGold, minMove: 0.0001 },
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerRadius: 4,
+      crosshairMarkerBorderColor: COLORS.line,
+      crosshairMarkerBackgroundColor: '#16130f',
+      priceFormat: { type: 'custom', formatter: formatAxisPrice, minMove: 0.0001 },
     })
-    // Second pane (index 1) below the candles.
-    quantitySeries.current = c.addSeries(
-      HistogramSeries,
-      {
-        color: COLORS.volume,
-        priceFormat: { type: 'custom', formatter: (q: number) => formatQuantity(Math.round(q)), minMove: 1 },
-      },
-      1,
-    )
-    c.panes()[1]?.setHeight(90)
+    const onMove = (param: MouseEventParams) => {
+      const candle = param.time === undefined ? undefined : byTime.current.get(param.time as number)
+      if (!param.point || !candle || !container.current) {
+        setHover(null)
+        return
+      }
+      const width = container.current.clientWidth
+      const x = param.point.x + 16 + CARD_WIDTH > width ? param.point.x - 16 - CARD_WIDTH : param.point.x + 16
+      setHover({ x, y: Math.max(8, param.point.y - 40), candle })
+    }
+    c.subscribeCrosshairMove(onMove)
     chart.current = c
     return () => {
+      c.unsubscribeCrosshairMove(onMove)
       c.remove()
       chart.current = null
     }
   }, [])
 
   useEffect(() => {
-    const time = (iso: string) => (Date.parse(iso) / 1000) as UTCTimestamp
-    const asCandles = interval === 'day'
-    priceSeries.current?.setData(
-      asCandles
-        ? candles.map((c) => ({
-            time: time(c.time),
-            open: copperToGold(c.open),
-            high: copperToGold(c.high),
-            low: copperToGold(c.low),
-            close: copperToGold(c.close),
-          }))
-        : [],
-    )
-    lineSeries.current?.setData(
-      asCandles ? [] : candles.map((c) => ({ time: time(c.time), value: copperToGold(c.close) })),
-    )
-    quantitySeries.current?.setData(candles.map((c) => ({ time: time(c.time), value: c.avgQuantity })))
+    byTime.current = new Map(candles.map((c) => [toTime(c.time), c]))
+    priceSeries.current?.setData(candles.map((c) => ({ time: toTime(c.time), value: copperToGold(c.close) })))
     chart.current?.timeScale().fitContent()
-  }, [candles, interval])
+  }, [candles])
 
-  return <div className="chart" ref={container} />
+  return (
+    <div className="chart-wrap">
+      <div className="chart" ref={container} />
+      {hover && (
+        <div className="chart-card" style={{ left: hover.x, top: hover.y, width: CARD_WIDTH }}>
+          <div className="muted chart-card-date">{formatWhen(hover.candle.time, interval)}</div>
+          <Money copper={hover.candle.close} />
+          <div className="muted chart-card-listed">{formatQuantity(Math.round(hover.candle.avgQuantity))} listed</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function formatWhen(iso: string, interval: CandleInterval): string {
+  const date = new Date(iso)
+  return interval === 'day'
+    ? date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    : date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }

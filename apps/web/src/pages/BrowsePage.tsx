@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Change } from '../components/Change'
+import { ItemHover } from '../components/ItemHover'
 import { ItemIcon } from '../components/ItemIcon'
 import { ItemName } from '../components/ItemName'
 import { Money } from '../components/Money'
@@ -224,7 +225,7 @@ function SearchRow({ item }: { item: ItemSearchResult }) {
   const s = summary.data
   return (
     <ItemRow id={item.id} name={item.name} icon={item.icon} quality={item.quality}>
-      <td className="num">{s ? <Money copper={s.marketPrice} /> : <Dash />}</td>
+      <td className="num">{s ? <Money copper={s.marketPrice} compact /> : <Dash />}</td>
       <td className="num">{s ? <Change percent={s.change24hPercent} /> : <Dash />}</td>
       <td className="num">{s ? formatQuantity(s.totalQuantity) : <Dash />}</td>
       <td className="spark-cell">
@@ -260,7 +261,7 @@ function MoversPanel({
           {movers.data.slice(0, limit).map((m) => (
             <ItemRow key={m.itemId} id={m.itemId} name={m.name} icon={m.icon} quality={m.quality}>
               <td className="num">
-                <Money copper={m.currentPrice} />
+                <Money copper={m.currentPrice} compact />
               </td>
               <td className="num">
                 <Change percent={m.changePercent} />
@@ -289,7 +290,7 @@ function ListedPanel({ limit = 10 }: { limit?: number }) {
           {listed.data.slice(0, limit).map((item) => (
             <ItemRow key={item.itemId} id={item.itemId} name={item.name} icon={item.icon} quality={item.quality}>
               <td className="num">
-                <Money copper={item.marketPrice} />
+                <Money copper={item.marketPrice} compact />
               </td>
               <td className="num">{formatQuantity(item.totalQuantity)}</td>
               <td className="spark-cell">
@@ -366,10 +367,10 @@ function ItemRow({
   return (
     <tr className="item-row" onClick={() => navigate(`/items/${id}`)}>
       <td>
-        <span className="item-cell">
+        <ItemHover id={id} className="item-cell">
           <ItemIcon name={name} icon={icon} quality={quality} />
           <ItemName id={id} name={name} quality={quality} />
-        </span>
+        </ItemHover>
       </td>
       {children}
     </tr>

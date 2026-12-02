@@ -11,7 +11,9 @@ export function Layout() {
         </Link>
         <span className="header-right">
           <DataFreshness />
-          <span className="region">EU · Commodities</span>
+          <span className="region" title="World of Warcraft (Retail), EU region, commodities auction house">
+            EU · Retail · Commodities
+          </span>
         </span>
       </header>
       <main className="main">
@@ -19,7 +21,12 @@ export function Layout() {
       </main>
       <footer className="footer muted">
         Prices are the average of the cheapest 15% of listed quantity, from Blizzard&apos;s
-        auction house data. Not affiliated with Blizzard Entertainment.
+        World of Warcraft (Retail) auction house data. Not affiliated with Blizzard Entertainment.
+        Charts by{' '}
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
+          TradingView
+        </a>
+        .
       </footer>
     </div>
   )

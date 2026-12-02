@@ -222,6 +222,10 @@ describe('REST API (e2e)', () => {
       expect(res.body).toEqual({
         itemId: HERB,
         name: `Mycobloom ${TAG}`,
+        icon: HERB_ICON,
+        quality: 'COMMON',
+        className: 'Test Class',
+        subclassName: 'Test Herb',
         capturedAt: '2026-11-13T10:00:00.000Z',
         minPrice: '110000000000',
         marketPrice: '110000000000',

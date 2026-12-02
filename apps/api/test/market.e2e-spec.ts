@@ -251,6 +251,10 @@ describe('Market (e2e)', () => {
       await expect(market.getItemSummary(A)).resolves.toEqual({
         itemId: A,
         name: `Item ${A}`,
+        icon: null,
+        quality: null,
+        className: null,
+        subclassName: null,
         capturedAt: new Date('2026-11-13T10:00:00Z'),
         minPrice: 119n,
         marketPrice: 120n,

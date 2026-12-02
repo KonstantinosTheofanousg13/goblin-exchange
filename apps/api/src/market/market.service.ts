@@ -48,6 +48,10 @@ export interface ListedItem {
 export interface ItemSummary {
   itemId: number;
   name: string | null;
+  icon: string | null;
+  quality: string | null;
+  className: string | null;
+  subclassName: string | null;
   capturedAt: Date;
   minPrice: bigint;
   marketPrice: bigint;
@@ -175,6 +179,10 @@ export class MarketService {
       SELECT
         cur.item_id        AS "itemId",
         i.name             AS "name",
+        i.icon             AS "icon",
+        i.quality          AS "quality",
+        i.class_name       AS "className",
+        i.subclass_name    AS "subclassName",
         cur.captured_at    AS "capturedAt",
         cur.min_price      AS "minPrice",
         cur.market_price   AS "marketPrice",

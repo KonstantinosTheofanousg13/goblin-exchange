@@ -45,7 +45,7 @@ export function ItemPage() {
         ← Back to auction house
       </button>
       <div className="item-header">
-        <ItemIcon name={item.name} size="lg" />
+        <ItemIcon name={item.name} icon={item.icon} quality={item.quality} size="lg" />
         <div>
           <h1>{item.name ?? `Item #${item.itemId}`}</h1>
           <span className="muted">
