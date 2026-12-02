@@ -1,10 +1,15 @@
+/**
+ * On startup: registers the 15-minute ingestion schedule in Redis (once, even with many
+ * instances) and queues one run right away, so a restart doesn't delay ingestion.
+ */
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   Injectable,
   Logger,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
-import type { JobsOptions, Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
+import { JOB_OPTIONS } from '../common/job-options';
 import {
   COMMODITIES_BOOT_JOB_ID,
   COMMODITIES_POLL_INTERVAL_MS,
@@ -13,23 +18,6 @@ import {
   INGESTION_QUEUE,
 } from './ingestion.constants';
 
-const JOB_OPTIONS: JobsOptions = {
-  // Job-level retries on top of the HTTP-level ones in BlizzardClient:
-  // these cover longer outages (Blizzard or our DB) at minute scale.
-  attempts: 3,
-  backoff: { type: 'exponential', delay: 60_000 },
-  // Keep recent history in Redis for debugging, without growing forever.
-  removeOnComplete: 100,
-  removeOnFail: 500,
-};
-
-/**
- * Registers the recurring ingestion job in Redis on startup, and runs one ingestion now.
- * upsertJobScheduler is idempotent per id: every instance can call it on boot,
- * and there is still only one schedule (like Quartz with a clustered JobStore).
- * Only registered when INGESTION_ENABLED is true (see AppModule), and then the
- * env schema guarantees Blizzard credentials are set.
- */
 @Injectable()
 export class IngestionScheduler implements OnApplicationBootstrap {
   private readonly logger = new Logger(IngestionScheduler.name);
@@ -43,12 +31,6 @@ export class IngestionScheduler implements OnApplicationBootstrap {
       { name: INGEST_COMMODITIES_JOB, opts: JOB_OPTIONS },
     );
 
-    // Re-upserting an existing scheduler re-plans its next run for now + interval,
-    // so after a restart nothing would run for up to 15 minutes (and a restart loop
-    // would postpone ingestion indefinitely). Catch up with a one-off run instead.
-    // The fixed jobId makes this a no-op while another instance's boot run is still
-    // queued; removing it when done lets the next boot add it again. A run with no
-    // new snapshot costs one 304 from Blizzard.
     await this.queue.add(
       INGEST_COMMODITIES_JOB,
       {},

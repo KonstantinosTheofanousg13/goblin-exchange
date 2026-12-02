@@ -6,12 +6,7 @@ import {
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 
-/**
- * GET /api/health: for container healthchecks (Docker Compose waits for it before
- * starting the website). Healthy means the app is up and can query Postgres, like a
- * minimal Spring Boot actuator /health. Redis isn't checked: without it, BullMQ jobs
- * stall, but the API can still serve the data it has.
- */
+/** GET /api/health for Docker healthchecks: 200 if Postgres answers, else 503 (Redis not checked). */
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

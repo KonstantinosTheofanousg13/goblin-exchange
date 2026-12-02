@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
-import { copperSchema, isoDateSchema } from '../common/openapi';
+import { copperSchema, isoDateSchema } from '../common/schemas';
 import type { Candle, ItemSummary } from '../market/market.service';
 import type { ItemSearchResult } from './items.service';
 
