@@ -7,6 +7,9 @@ export type Copper = string
 export type CandleInterval = 'hour' | 'day'
 export type MoverWindow = '24h' | '7d'
 
+export type ItemSort = 'name' | 'price' | 'available'
+export type SortOrder = 'asc' | 'desc'
+
 export interface ItemSearchResult {
   id: number
   name: string | null
@@ -14,6 +17,10 @@ export interface ItemSearchResult {
   quality: string | null
   classId: number | null
   subclassId: number | null
+  /** null until the item has been priced */
+  marketPrice: Copper | null
+  change24hPercent: number | null
+  totalQuantity: number | null
 }
 
 /** An auction house category: a Blizzard item class and its subclasses. */
@@ -125,8 +132,8 @@ async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): 
 }
 
 export const api = {
-  searchItems: (filter: ItemFilter, signal?: AbortSignal) =>
-    get<ItemSearchResult[]>('/api/items', { ...filter, limit: 50 }, signal),
+  searchItems: (filter: ItemFilter, sort: ItemSort, order: SortOrder, signal?: AbortSignal) =>
+    get<ItemSearchResult[]>('/api/items', { ...filter, sort, order, limit: 50 }, signal),
 
   categories: (signal?: AbortSignal) => get<Category[]>('/api/items/categories', {}, signal),
 

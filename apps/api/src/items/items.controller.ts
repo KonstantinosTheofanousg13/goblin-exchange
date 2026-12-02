@@ -16,6 +16,7 @@ import {
   type CandlesResponse,
   candlesResponseSchema,
   itemIdSchema,
+  type ItemSearchResult,
   itemSearchResultSchema,
   type ItemSummaryResponse,
   itemSummaryResponseSchema,
@@ -27,7 +28,7 @@ import {
   toItemSummaryResponse,
 } from './items.schemas';
 import type { Category } from './categories';
-import { type ItemSearchResult, ItemsService } from './items.service';
+import { ItemsService } from './items.service';
 
 @ApiTags('items')
 @Controller('items')
@@ -42,8 +43,10 @@ export class ItemsController {
   async search(
     @Query({ schema: searchItemsQuerySchema }) query: SearchItemsQuery,
   ): Promise<ItemSearchResult[]> {
-    const { limit, ...filter } = query;
-    return toItemSearchResults(await this.items.search(filter, limit));
+    const { limit, sort, order, ...filter } = query;
+    return toItemSearchResults(
+      await this.market.searchItems(filter, sort, order, limit),
+    );
   }
 
   // Declared before ':id', which would otherwise capture "categories" and reject it as a non-numeric id.

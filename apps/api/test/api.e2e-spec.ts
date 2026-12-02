@@ -119,6 +119,9 @@ describe('REST API (e2e)', () => {
           quality: 'COMMON',
           classId: CLASS,
           subclassId: 7,
+          marketPrice: '800',
+          change24hPercent: -20,
+          totalQuantity: 300,
         },
         {
           id: HERB,
@@ -127,6 +130,9 @@ describe('REST API (e2e)', () => {
           quality: 'COMMON',
           classId: CLASS,
           subclassId: 9,
+          marketPrice: '110000000000',
+          change24hPercent: 10,
+          totalQuantity: 600,
         },
       ]);
     });
@@ -156,6 +162,37 @@ describe('REST API (e2e)', () => {
         .expect(200);
 
       expect(res.body.map((i: { id: number }) => i.id)).toEqual([ORE]);
+    });
+
+    it.each([
+      ['price', 'asc', () => [ORE, HERB]],
+      ['price', 'desc', () => [HERB, ORE]],
+      ['available', 'asc', () => [ORE, HERB]],
+      ['available', 'desc', () => [HERB, ORE]],
+      ['name', 'desc', () => [HERB, ORE]],
+    ])('sorts by %s %s', async (sort, order, expected) => {
+      const res = await http()
+        .get('/api/items')
+        .query({ classId: CLASS, sort, order })
+        .expect(200);
+
+      expect(res.body.map((i: { id: number }) => i.id)).toEqual(expected());
+    });
+
+    it('treats % and _ in a search term as plain characters', async () => {
+      const res = await http()
+        .get('/api/items')
+        .query({ search: '%_', classId: CLASS })
+        .expect(200);
+
+      expect(res.body).toEqual([]);
+    });
+
+    it('rejects an unknown sort', async () => {
+      await http()
+        .get('/api/items')
+        .query({ classId: CLASS, sort: 'level' })
+        .expect(400);
     });
 
     it('rejects a request with neither a search term nor a category', async () => {

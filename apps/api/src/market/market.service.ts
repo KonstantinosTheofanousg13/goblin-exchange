@@ -62,6 +62,34 @@ export interface ItemSummary {
   change7dPercent: number | null;
 }
 
+export type ItemSort = 'name' | 'price' | 'available';
+export type SortOrder = 'asc' | 'desc';
+
+export interface ItemFilter {
+  search?: string;
+  classId?: number;
+  subclassId?: number;
+}
+
+/** An item in a search or category list, with its latest price; prices are null if it has none yet. */
+export interface ItemListing {
+  id: number;
+  name: string | null;
+  icon: string | null;
+  quality: string | null;
+  classId: number | null;
+  subclassId: number | null;
+  marketPrice: bigint | null;
+  change24hPercent: number | null;
+  totalQuantity: number | null;
+}
+
+const SORT_COLUMN: Record<ItemSort, Prisma.Sql> = {
+  name: Prisma.sql`i.name`,
+  price: Prisma.sql`cur.market_price`,
+  available: Prisma.sql`cur.total_quantity`,
+};
+
 const WINDOW_INTERVAL: Record<MoverWindow, string> = { '24h': '24 hours', '7d': '7 days' };
 
 /**
@@ -196,6 +224,52 @@ export class MarketService {
   }
 
   /**
+   * Items by name (case-insensitive substring) and/or category, with their latest price,
+   * sorted in the database so the whole category is ordered, not just the first page.
+   * Items without a price sort last either way.
+   */
+  searchItems(
+    filter: ItemFilter,
+    sort: ItemSort,
+    order: SortOrder,
+    limit: number,
+  ): Promise<ItemListing[]> {
+    const conditions: Prisma.Sql[] = [];
+    if (filter.search) {
+      const pattern = `%${filter.search.replace(/[\\%_]/g, '\\$&')}%`;
+      conditions.push(Prisma.sql`i.name ILIKE ${pattern}`);
+    }
+    if (filter.classId !== undefined) conditions.push(Prisma.sql`i.class_id = ${filter.classId}`);
+    if (filter.subclassId !== undefined) conditions.push(Prisma.sql`i.subclass_id = ${filter.subclassId}`);
+    const where = conditions.length > 0 ? Prisma.join(conditions, ' AND ') : Prisma.sql`TRUE`;
+    const direction = order === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+
+    return this.prisma.$queryRaw<ItemListing[]>`
+      SELECT
+        i.id               AS "id",
+        i.name             AS "name",
+        i.icon             AS "icon",
+        i.quality          AS "quality",
+        i.class_id         AS "classId",
+        i.subclass_id      AS "subclassId",
+        cur.market_price   AS "marketPrice",
+        cur.total_quantity AS "totalQuantity",
+        ${changePercent(Prisma.sql`cur.market_price`, this.itemPriceBefore(Prisma.sql`i.id`, '24h'))} AS "change24hPercent"
+      FROM item i
+      LEFT JOIN LATERAL (
+        SELECT p.market_price, p.total_quantity, p.captured_at
+        FROM item_price_hourly p
+        JOIN snapshot s ON s.id = p.snapshot_id
+        WHERE p.item_id = i.id AND s.region = ${this.config.region}
+        ORDER BY p.captured_at DESC
+        LIMIT 1
+      ) cur ON TRUE
+      WHERE ${where}
+      ORDER BY ${SORT_COLUMN[sort]} ${direction} NULLS LAST, i.name ASC NULLS LAST, i.id ASC
+      LIMIT ${limit}`;
+  }
+
+  /**
    * How fresh the data is: when Blizzard took the newest snapshot (its Last-Modified)
    * and when we fetched it, plus its size. Null before the first ingestion.
    */
@@ -238,7 +312,7 @@ export class MarketService {
   }
 
   /** Scalar subquery: the item's market price at least `window` before its latest price (uses `cur`). */
-  private itemPriceBefore(itemId: number, window: MoverWindow): Prisma.Sql {
+  private itemPriceBefore(itemId: number | Prisma.Sql, window: MoverWindow): Prisma.Sql {
     return Prisma.sql`(
       SELECT p.market_price
       FROM item_price_hourly p
