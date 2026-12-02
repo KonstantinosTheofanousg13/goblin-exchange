@@ -15,6 +15,8 @@ export interface ItemSearchResult {
   name: string | null
   icon: string | null
   quality: string | null
+  craftingRank: number | null
+  craftingRanks: number | null
   classId: number | null
   subclassId: number | null
   /** null until the item has been priced */
@@ -42,6 +44,8 @@ export interface ItemSummary {
   name: string | null
   icon: string | null
   quality: string | null
+  craftingRank: number | null
+  craftingRanks: number | null
   className: string | null
   subclassName: string | null
   capturedAt: string
@@ -77,6 +81,8 @@ export interface Mover {
   /** null until the API has looked the item up on Blizzard */
   icon: string | null
   quality: string | null
+  craftingRank: number | null
+  craftingRanks: number | null
   previousPrice: Copper
   currentPrice: Copper
   changePercent: number
@@ -88,6 +94,8 @@ export interface ListedItem {
   name: string | null
   icon: string | null
   quality: string | null
+  craftingRank: number | null
+  craftingRanks: number | null
   marketPrice: Copper
   totalQuantity: number
   listingCount: number

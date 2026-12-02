@@ -19,6 +19,7 @@ describe('REST API (e2e)', () => {
   const REGION = `test-${process.pid}`;
   const BASE_ID = 930_000_000 + (process.pid % 1_000_000) * 10;
   const [HERB, ORE] = [BASE_ID, BASE_ID + 1];
+  const [GOLD_RANK, SILVER_RANK] = [BASE_ID + 2, BASE_ID + 3];
   const TAG = `zz${process.pid}`; // unique text so name search only finds our items
   const CLASS = 999; // a class id no seeded or real item uses, so category filters only find our items
   const HERB_ICON =
@@ -97,7 +98,9 @@ describe('REST API (e2e)', () => {
 
   afterAll(async () => {
     await prisma.snapshot.deleteMany({ where: { region: REGION } });
-    await prisma.item.deleteMany({ where: { id: { in: [HERB, ORE] } } });
+    await prisma.item.deleteMany({
+      where: { id: { in: [HERB, ORE, GOLD_RANK, SILVER_RANK] } },
+    });
     await app.close();
     jest.restoreAllMocks();
   });
@@ -117,6 +120,8 @@ describe('REST API (e2e)', () => {
           name: `Bismuth ${TAG}`,
           icon: null,
           quality: 'COMMON',
+          craftingRank: null,
+          craftingRanks: null,
           classId: CLASS,
           subclassId: 7,
           marketPrice: '800',
@@ -128,6 +133,8 @@ describe('REST API (e2e)', () => {
           name: `Mycobloom ${TAG}`,
           icon: HERB_ICON,
           quality: 'COMMON',
+          craftingRank: null,
+          craftingRanks: null,
           classId: CLASS,
           subclassId: 9,
           marketPrice: '110000000000',
@@ -186,6 +193,29 @@ describe('REST API (e2e)', () => {
         .expect(200);
 
       expect(res.body).toEqual([]);
+    });
+
+    it('numbers crafting quality ranks by item level', async () => {
+      // Same name and trade-goods category; the lower id has the higher level, so it is rank 2.
+      await prisma.item.createMany({
+        data: [
+          { id: GOLD_RANK, name: `Ranked Herb ${TAG}`, classId: 7, subclassId: 9, level: 81 },
+          { id: SILVER_RANK, name: `Ranked Herb ${TAG}`, classId: 7, subclassId: 9, level: 80 },
+        ],
+      });
+
+      const res = await http()
+        .get('/api/items')
+        .query({ search: `Ranked Herb ${TAG}`, sort: 'name' })
+        .expect(200);
+
+      const ranks = Object.fromEntries(
+        res.body.map((i: { id: number; craftingRank: number; craftingRanks: number }) => [
+          i.id,
+          [i.craftingRank, i.craftingRanks],
+        ]),
+      );
+      expect(ranks).toEqual({ [SILVER_RANK]: [1, 2], [GOLD_RANK]: [2, 2] });
     });
 
     it('rejects an unknown sort', async () => {
@@ -261,6 +291,8 @@ describe('REST API (e2e)', () => {
         name: `Mycobloom ${TAG}`,
         icon: HERB_ICON,
         quality: 'COMMON',
+        craftingRank: null,
+        craftingRanks: null,
         className: 'Test Class',
         subclassName: 'Test Herb',
         capturedAt: '2026-11-13T10:00:00.000Z',
@@ -368,6 +400,8 @@ describe('REST API (e2e)', () => {
           name: `Mycobloom ${TAG}`,
           icon: HERB_ICON,
           quality: 'COMMON',
+          craftingRank: null,
+          craftingRanks: null,
           previousPrice: '100000000000',
           currentPrice: '110000000000',
           changePercent: 10,
@@ -416,6 +450,8 @@ describe('REST API (e2e)', () => {
           name: `Mycobloom ${TAG}`,
           icon: HERB_ICON,
           quality: 'COMMON',
+          craftingRank: null,
+          craftingRanks: null,
           marketPrice: '110000000000',
           totalQuantity: 600,
           listingCount: 3,

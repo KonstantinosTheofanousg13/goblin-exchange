@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Change } from '../components/Change'
+import { CraftingRank } from '../components/CraftingRank'
 import { ItemHover } from '../components/ItemHover'
 import { ItemIcon } from '../components/ItemIcon'
 import { ItemName } from '../components/ItemName'
@@ -244,7 +245,14 @@ function ItemResults({ title, sorting, ...filter }: ItemFilter & { title: string
 
 function SearchRow({ item }: { item: ItemSearchResult }) {
   return (
-    <ItemRow id={item.id} name={item.name} icon={item.icon} quality={item.quality}>
+    <ItemRow
+      id={item.id}
+      name={item.name}
+      icon={item.icon}
+      quality={item.quality}
+      rank={item.craftingRank}
+      ranks={item.craftingRanks}
+    >
       <td className="num">{item.marketPrice ? <Money copper={item.marketPrice} compact /> : <Dash />}</td>
       <td className="num">{item.marketPrice ? <Change percent={item.change24hPercent} /> : <Dash />}</td>
       <td className="num">{item.totalQuantity === null ? <Dash /> : formatQuantity(item.totalQuantity)}</td>
@@ -279,7 +287,15 @@ function MoversPanel({
       {movers.data && movers.data.length > 0 && (
         <ItemTable head={['Price', 'Change', '7 days']}>
           {movers.data.slice(0, limit).map((m) => (
-            <ItemRow key={m.itemId} id={m.itemId} name={m.name} icon={m.icon} quality={m.quality}>
+            <ItemRow
+              key={m.itemId}
+              id={m.itemId}
+              name={m.name}
+              icon={m.icon}
+              quality={m.quality}
+              rank={m.craftingRank}
+              ranks={m.craftingRanks}
+            >
               <td className="num">
                 <Money copper={m.currentPrice} compact />
               </td>
@@ -308,7 +324,15 @@ function ListedPanel({ limit = 10 }: { limit?: number }) {
       {listed.data && listed.data.length > 0 && (
         <ItemTable head={['Price', 'Listed', '7 days']}>
           {listed.data.slice(0, limit).map((item) => (
-            <ItemRow key={item.itemId} id={item.itemId} name={item.name} icon={item.icon} quality={item.quality}>
+            <ItemRow
+              key={item.itemId}
+              id={item.itemId}
+              name={item.name}
+              icon={item.icon}
+              quality={item.quality}
+              rank={item.craftingRank}
+              ranks={item.craftingRanks}
+            >
               <td className="num">
                 <Money copper={item.marketPrice} compact />
               </td>
@@ -407,12 +431,16 @@ function ItemRow({
   name,
   icon,
   quality,
+  rank = null,
+  ranks = null,
   children,
 }: {
   id: number
   name: string | null
   icon?: string | null
   quality?: string | null
+  rank?: number | null
+  ranks?: number | null
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -422,6 +450,7 @@ function ItemRow({
         <ItemHover id={id} className="item-cell">
           <ItemIcon name={name} icon={icon} quality={quality} />
           <ItemName id={id} name={name} quality={quality} />
+          <CraftingRank rank={rank} ranks={ranks} />
         </ItemHover>
       </td>
       {children}

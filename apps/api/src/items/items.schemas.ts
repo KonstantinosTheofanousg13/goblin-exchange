@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
-import { copperSchema, isoDateSchema } from '../common/schemas';
+import { copperSchema, craftingRankFields, isoDateSchema } from '../common/schemas';
 import type { Candle, ItemListing, ItemSummary } from '../market/market.service';
 
 // ---- Requests ----
@@ -102,6 +102,7 @@ export const itemSearchResultSchema = z.object({
   name: z.string().nullable(),
   icon: z.string().nullable(),
   quality: z.string().nullable(),
+  ...craftingRankFields,
   classId: z.number().int().nullable(),
   subclassId: z.number().int().nullable(),
   marketPrice: copperSchema.nullable().describe('Latest market price; null if never priced'),
@@ -122,6 +123,7 @@ export const itemSummaryResponseSchema = z.object({
   name: z.string().nullable(),
   icon: z.string().nullable().describe("Icon URL on Blizzard's render CDN"),
   quality: z.string().nullable(),
+  ...craftingRankFields,
   className: z.string().nullable().describe('Blizzard item class name'),
   subclassName: z.string().nullable().describe('Blizzard item subclass name'),
   capturedAt: isoDateSchema,

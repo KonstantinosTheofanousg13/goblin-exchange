@@ -18,6 +18,7 @@ const POLICY_NAME = 'blizzard';
 const itemSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
+  level: z.number().int().nonnegative(),
   quality: z.object({ type: z.string().min(1) }),
   item_class: z.object({
     id: z.number().int().nonnegative(),
@@ -45,6 +46,7 @@ const itemMediaSchema = z.object({
 export interface ItemDetails {
   id: number;
   name: string;
+  level: number;
   quality: string;
   classId: number;
   className: string;
@@ -113,6 +115,7 @@ export class BlizzardClient {
           data && {
             id: data.id,
             name: data.name,
+            level: data.level,
             quality: data.quality.type,
             classId: data.item_class.id,
             className: data.item_class.name,

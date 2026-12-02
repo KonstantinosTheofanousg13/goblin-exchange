@@ -70,7 +70,8 @@ describe('Item metadata (e2e)', () => {
           item_class: { id: 7, name: 'Trade Goods' },
           item_subclass: { id: 9, name: 'Herb' },
           media: { id: id + 5 },
-          level: 1, // extra fields are ignored
+          level: 1,
+          is_stackable: true, // extra fields are ignored
         },
       };
     }
@@ -174,6 +175,7 @@ describe('Item metadata (e2e)', () => {
       className: 'Trade Goods',
       subclassId: 9,
       subclassName: 'Herb',
+      level: 1,
       icon: iconUrl(FILLED + 5),
     });
     expect(

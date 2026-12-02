@@ -15,6 +15,7 @@ import {
 const details = (id: number): ItemDetails => ({
   id,
   name: `Item ${id}`,
+  level: 70,
   quality: 'COMMON',
   classId: 7,
   className: 'Tradeskill',
@@ -70,6 +71,7 @@ describe('ItemMetadataService', () => {
         className: 'Tradeskill',
         subclassId: 9,
         subclassName: 'Herb',
+        level: 70,
         icon: iconUrl(1042),
         metadataCheckedAt: expect.any(Date),
       },
