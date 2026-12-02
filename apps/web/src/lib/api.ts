@@ -33,6 +33,10 @@ export interface ItemFilter {
 export interface ItemSummary {
   itemId: number
   name: string | null
+  icon: string | null
+  quality: string | null
+  className: string | null
+  subclassName: string | null
   capturedAt: string
   minPrice: Copper
   marketPrice: Copper

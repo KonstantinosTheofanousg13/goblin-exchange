@@ -21,6 +21,22 @@ export function splitCopper(copper: string): Coins {
   }
 }
 
+export const COMPACT_FROM_GOLD = 1_000n
+
+export type Metal = 'gold' | 'silver' | 'copper'
+
+/** Coins to show for a price, biggest first; `compact` keeps only gold from 1,000 gold up. */
+export function moneyParts(copper: string, compact = false): [Metal, string][] {
+  const { gold, silver, copper: c } = splitCopper(copper)
+  const pad = (n: bigint) => n.toString().padStart(2, '0')
+  if (compact && gold >= COMPACT_FROM_GOLD) return [['gold', gold.toLocaleString('en-US')]]
+  const parts: [Metal, string][] = []
+  if (gold > 0n) parts.push(['gold', gold.toLocaleString('en-US')])
+  if (gold > 0n || silver > 0n) parts.push(['silver', gold > 0n ? pad(silver) : silver.toString()])
+  parts.push(['copper', gold > 0n || silver > 0n ? pad(c) : c.toString()])
+  return parts
+}
+
 /** "1,234g 05s 07c". Leading zero units are dropped: "5s 07c", "7c". */
 export function formatMoney(copper: string): string {
   const { gold, silver, copper: c } = splitCopper(copper)
@@ -42,6 +58,15 @@ export function copperToGold(copper: string): number {
 export function formatGold(gold: number): string {
   const digits = gold >= 100 ? 0 : gold >= 1 ? 2 : 4
   return `${gold.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}g`
+}
+
+/** Gold float → short chart axis label in the biggest unit: "1,234g", "12.50g", "80s", "45c". */
+export function formatAxisPrice(gold: number): string {
+  if (gold === 0) return '0'
+  if (gold >= 1) return formatGold(gold).replace(/\.00g$/, 'g')
+  const silver = gold * 100
+  if (silver >= 1) return `${Number(silver.toFixed(silver >= 10 ? 0 : 1))}s`
+  return `${Math.round(gold * 10_000)}c`
 }
 
 /**

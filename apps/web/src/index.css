@@ -149,6 +149,13 @@ button {
   padding: 16px;
   border-top: 1px solid var(--border);
 }
+.footer a {
+  color: inherit;
+  text-decoration: underline;
+}
+.footer a:hover {
+  color: var(--accent);
+}
 
 /* ---- Auction house frame ---- */
 .ah {
@@ -349,6 +356,7 @@ tr:last-child td {
 .item-table td:first-child {
   width: 100%;
   max-width: 0;
+  min-width: 8rem;
 }
 .item-cell {
   display: flex;
@@ -363,6 +371,12 @@ tr:last-child td {
 .spark-cell {
   width: 104px;
   text-align: right;
+}
+.panel .spark-cell {
+  width: 88px;
+}
+.panel .sparkline {
+  width: 80px;
 }
 .sparkline {
   display: block;
@@ -581,9 +595,29 @@ tr:last-child td {
   font-size: 1.3rem;
   font-weight: 600;
 }
+.chart-wrap {
+  position: relative;
+}
 .chart {
   height: 460px;
   width: 100%;
+}
+.chart-card {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--trim);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.55);
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.chart-card-date,
+.chart-card-listed {
+  font-size: 0.78rem;
 }
 
 .status {
@@ -660,4 +694,42 @@ tr:last-child td {
 }
 .ah-subcat[aria-current='page'] {
   color: var(--trim-bright);
+}
+
+/* ---- Item hover card ---- */
+.item-card {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--trim);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.6);
+  padding: 12px 14px;
+  font-size: 0.9rem;
+}
+.item-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.item-card-category {
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+.item-card-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.item-card-stats dt {
+  color: var(--muted);
+}
+.item-card-stats dd {
+  margin: 0;
+  text-align: right;
 }

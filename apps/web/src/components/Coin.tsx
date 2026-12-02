@@ -3,8 +3,7 @@
  * in-game currency icons: a shaded face, a darker edge for thickness and a highlight.
  */
 import { useId } from 'react'
-
-export type Metal = 'gold' | 'silver' | 'copper'
+import type { Metal } from '../lib/money'
 
 const COLORS: Record<Metal, { light: string; mid: string; dark: string; edge: string }> = {
   gold: { light: '#fff6b8', mid: '#f1c040', dark: '#a8740d', edge: '#6e4a06' },

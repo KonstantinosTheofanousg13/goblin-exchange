@@ -113,6 +113,10 @@ export const categorySchema = z.object({
 export const itemSummaryResponseSchema = z.object({
   itemId: z.number().int(),
   name: z.string().nullable(),
+  icon: z.string().nullable().describe("Icon URL on Blizzard's render CDN"),
+  quality: z.string().nullable(),
+  className: z.string().nullable().describe('Blizzard item class name'),
+  subclassName: z.string().nullable().describe('Blizzard item subclass name'),
   capturedAt: isoDateSchema,
   minPrice: copperSchema,
   marketPrice: copperSchema.describe(

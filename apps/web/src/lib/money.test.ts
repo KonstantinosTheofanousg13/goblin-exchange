@@ -1,7 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { copperToGold, formatChange, formatGold, formatMoney, formatQuantity, splitCopper } from './money'
+import {
+  copperToGold,
+  formatAxisPrice,
+  formatChange,
+  formatGold,
+  formatMoney,
+  formatQuantity,
+  moneyParts,
+  splitCopper,
+} from './money'
 
 describe('money', () => {
+  it.each([
+    [0, '0'],
+    [6_610_170.529, '6,610,171g'],
+    [12.5, '12.50g'],
+    [8, '8g'],
+    [0.8, '80s'],
+    [0.055, '5.5s'],
+    [0.0045, '45c'],
+  ])('axis label for %s gold is %s', (gold, expected) => {
+    expect(formatAxisPrice(gold)).toBe(expected)
+  })
+
+  it.each([
+    ['12345678', false, [['gold', '1,234'], ['silver', '56'], ['copper', '78']]],
+    ['10507', false, [['gold', '1'], ['silver', '05'], ['copper', '07']]],
+    ['507', false, [['silver', '5'], ['copper', '07']]],
+    ['7', false, [['copper', '7']]],
+    ['12345678', true, [['gold', '1,234']]],
+    ['9999999', true, [['gold', '999'], ['silver', '99'], ['copper', '99']]],
+  ])('coins for %s (compact: %s)', (copper, compact, expected) => {
+    expect(moneyParts(copper, compact)).toEqual(expected)
+  })
+
   it('splits copper into gold, silver and copper', () => {
     expect(splitCopper('12345678')).toEqual({ gold: 1234n, silver: 56n, copper: 78n })
   })
