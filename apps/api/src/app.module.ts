@@ -1,7 +1,14 @@
 import { BullModule } from '@nestjs/bullmq';
-import { Logger, Module, type Type } from '@nestjs/common';
+import {
+  Logger,
+  type MiddlewareConsumer,
+  Module,
+  type NestModule,
+  type Type,
+} from '@nestjs/common';
 import { ConditionalModule, ConfigModule, ConfigService } from '@nestjs/config';
 import { ResilienceModule } from '@nestjs/resilience';
+import { RequestLoggingMiddleware } from './common/request-logging.middleware';
 import { blizzardConfig } from './config/blizzard.config';
 import { type Env, envSchema, isIngestionEnabled } from './config/env.schema';
 import { HealthModule } from './health/health.module';
@@ -58,4 +65,9 @@ function whenIngestionEnabled(module: Type, description: string) {
     HealthModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // Every route; the 'api' global prefix is applied on top.
+    consumer.apply(RequestLoggingMiddleware).forRoutes('{*path}');
+  }
+}

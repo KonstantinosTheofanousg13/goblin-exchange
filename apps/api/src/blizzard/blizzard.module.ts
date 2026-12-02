@@ -12,7 +12,6 @@ import {
     BlizzardClient,
     { provide: BLIZZARD_RESILIENCE_OPTIONS, useValue: blizzardResilienceOptions },
   ],
-  // Only the client is public; token handling is an internal detail of this module.
   exports: [BlizzardClient],
 })
 export class BlizzardModule {}
