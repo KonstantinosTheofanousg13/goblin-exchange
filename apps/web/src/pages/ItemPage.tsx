@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Change } from '../components/Change'
+import { CraftingRank } from '../components/CraftingRank'
 import { ItemIcon } from '../components/ItemIcon'
 import { Money } from '../components/Money'
 import { PriceChart } from '../components/PriceChart'
@@ -47,7 +48,10 @@ export function ItemPage() {
       <div className="item-header">
         <ItemIcon name={item.name} icon={item.icon} quality={item.quality} size="lg" />
         <div>
-          <h1>{item.name ?? `Item #${item.itemId}`}</h1>
+          <h1>
+            {item.name ?? `Item #${item.itemId}`}
+            <CraftingRank rank={item.craftingRank} ranks={item.craftingRanks} />
+          </h1>
           <span className="muted">
             Updated {new Date(item.capturedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
           </span>

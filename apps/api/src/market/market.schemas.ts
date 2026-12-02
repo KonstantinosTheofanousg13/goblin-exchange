@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { copperSchema, isoDateSchema } from '../common/schemas';
+import { copperSchema, craftingRankFields, isoDateSchema } from '../common/schemas';
 import type { ListedItem, MarketStatus, Mover } from './market.service';
 
 // ---- Requests ----
@@ -28,6 +28,7 @@ export type MostListedQuery = z.output<typeof mostListedQuerySchema>;
 const itemLookFields = {
   icon: z.string().nullable().describe("Icon URL on Blizzard's render CDN"),
   quality: z.string().nullable().describe('Blizzard quality type, e.g. COMMON, RARE, EPIC'),
+  ...craftingRankFields,
 };
 
 export const moverResponseSchema = z.object({

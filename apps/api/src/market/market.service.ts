@@ -28,6 +28,8 @@ export interface Mover {
   /** Icon URL and quality from the item metadata job; null until it has looked the item up. */
   icon: string | null;
   quality: string | null;
+  craftingRank: number | null;
+  craftingRanks: number | null;
   previousPrice: bigint;
   currentPrice: bigint;
   /** Percent change, e.g. 12.5 for +12.5%. A ratio, so a float is fine here (prices stay BigInt). */
@@ -40,6 +42,8 @@ export interface ListedItem {
   name: string | null;
   icon: string | null;
   quality: string | null;
+  craftingRank: number | null;
+  craftingRanks: number | null;
   marketPrice: bigint;
   totalQuantity: number;
   listingCount: number;
@@ -50,6 +54,8 @@ export interface ItemSummary {
   name: string | null;
   icon: string | null;
   quality: string | null;
+  craftingRank: number | null;
+  craftingRanks: number | null;
   className: string | null;
   subclassName: string | null;
   capturedAt: Date;
@@ -77,6 +83,8 @@ export interface ItemListing {
   name: string | null;
   icon: string | null;
   quality: string | null;
+  craftingRank: number | null;
+  craftingRanks: number | null;
   classId: number | null;
   subclassId: number | null;
   marketPrice: bigint | null;
@@ -159,6 +167,8 @@ export class MarketService {
         i.name                                                    AS "name",
         i.icon                                                    AS "icon",
         i.quality                                                 AS "quality",
+        cr.rank AS "craftingRank",
+        cr.ranks AS "craftingRanks",
         prev.market_price                                         AS "previousPrice",
         cur.market_price                                          AS "currentPrice",
         ${changePercent(Prisma.sql`cur.market_price`, Prisma.sql`prev.market_price`)} AS "changePercent",
@@ -168,6 +178,7 @@ export class MarketService {
       JOIN base ON TRUE
       JOIN item_price_hourly prev ON prev.snapshot_id = base.id AND prev.item_id = cur.item_id
       JOIN item i ON i.id = cur.item_id
+      LEFT JOIN item_crafting_rank cr ON cr.item_id = i.id
       WHERE prev.market_price > 0
         AND cur.total_quantity >= ${options.minQuantity}
       ORDER BY "changePercent" ${order}, cur.item_id
@@ -183,12 +194,15 @@ export class MarketService {
         i.name           AS "name",
         i.icon           AS "icon",
         i.quality        AS "quality",
+        cr.rank AS "craftingRank",
+        cr.ranks AS "craftingRanks",
         p.market_price   AS "marketPrice",
         p.total_quantity AS "totalQuantity",
         p.listing_count  AS "listingCount"
       FROM item_price_hourly p
       JOIN latest ON p.snapshot_id = latest.id
       JOIN item i ON i.id = p.item_id
+      LEFT JOIN item_crafting_rank cr ON cr.item_id = i.id
       ORDER BY p.total_quantity DESC, p.item_id
       LIMIT ${limit}`;
   }
@@ -209,6 +223,8 @@ export class MarketService {
         i.name             AS "name",
         i.icon             AS "icon",
         i.quality          AS "quality",
+        cr.rank AS "craftingRank",
+        cr.ranks AS "craftingRanks",
         i.class_name       AS "className",
         i.subclass_name    AS "subclassName",
         cur.captured_at    AS "capturedAt",
@@ -219,7 +235,8 @@ export class MarketService {
         ${changePercent(Prisma.sql`cur.market_price`, this.itemPriceBefore(itemId, '24h'))} AS "change24hPercent",
         ${changePercent(Prisma.sql`cur.market_price`, this.itemPriceBefore(itemId, '7d'))}  AS "change7dPercent"
       FROM cur
-      JOIN item i ON i.id = cur.item_id`;
+      JOIN item i ON i.id = cur.item_id
+      LEFT JOIN item_crafting_rank cr ON cr.item_id = i.id`;
     return rows[0] ?? null;
   }
 
@@ -250,6 +267,8 @@ export class MarketService {
         i.name             AS "name",
         i.icon             AS "icon",
         i.quality          AS "quality",
+        cr.rank AS "craftingRank",
+        cr.ranks AS "craftingRanks",
         i.class_id         AS "classId",
         i.subclass_id      AS "subclassId",
         cur.market_price   AS "marketPrice",
@@ -264,8 +283,9 @@ export class MarketService {
         ORDER BY p.captured_at DESC
         LIMIT 1
       ) cur ON TRUE
+      LEFT JOIN item_crafting_rank cr ON cr.item_id = i.id
       WHERE ${where}
-      ORDER BY ${SORT_COLUMN[sort]} ${direction} NULLS LAST, i.name ASC NULLS LAST, i.id ASC
+      ORDER BY ${SORT_COLUMN[sort]} ${direction} NULLS LAST, i.name ASC NULLS LAST, cr.rank ASC NULLS FIRST, i.id ASC
       LIMIT ${limit}`;
   }
 

@@ -9,3 +9,8 @@ export const copperSchema = z
 export const isoDateSchema = z.iso
     .datetime()
     .describe('ISO 8601 timestamp (UTC)');
+
+export const craftingRankFields = {
+    craftingRank: z.number().int().nullable().describe('Crafting quality rank (1 = lowest); null if the item has none'),
+    craftingRanks: z.number().int().nullable().describe('How many ranks the item has: 2 (Midnight) or 3'),
+};

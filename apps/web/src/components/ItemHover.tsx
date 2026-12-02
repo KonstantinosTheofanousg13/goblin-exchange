@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { api } from '../lib/api'
 import { formatQuantity } from '../lib/money'
 import { Change } from './Change'
+import { CraftingRank } from './CraftingRank'
 import { ItemIcon } from './ItemIcon'
 import { Money } from './Money'
 
@@ -69,6 +70,7 @@ function ItemCard({ id, anchor }: { id: number; anchor: DOMRect }) {
             <div>
               <div className={`item-name quality-${(item.quality ?? 'common').toLowerCase()}`}>
                 {item.name ?? `Item #${item.itemId}`}
+                <CraftingRank rank={item.craftingRank} ranks={item.craftingRanks} />
               </div>
               {category && <div className="muted item-card-category">{category}</div>}
             </div>

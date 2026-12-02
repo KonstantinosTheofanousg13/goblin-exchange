@@ -97,6 +97,7 @@ export class ItemMetadataService {
                 className: details.className,
                 subclassId: details.subclassId,
                 subclassName: details.subclassName,
+                level: details.level,
                 icon,
                 metadataCheckedAt: new Date(),
             },

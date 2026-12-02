@@ -318,6 +318,7 @@ describe('BlizzardClient', () => {
       await expect(client.fetchItem(ITEM_ID)).resolves.toEqual({
         id: ITEM_ID,
         name: 'Mycobloom',
+        level: 1,
         quality: 'COMMON',
         classId: 7,
         className: 'Tradeskill',
