@@ -1,8 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 import { copperSchema, isoDateSchema } from '../common/schemas';
-import type { Candle, ItemSummary } from '../market/market.service';
-import type { ItemSearchResult } from './items.service';
+import type { Candle, ItemListing, ItemSummary } from '../market/market.service';
 
 // ---- Requests ----
 
@@ -41,6 +40,11 @@ export const searchItemsQuerySchema = z
       .optional()
       .describe('Blizzard item subclass id; requires classId'),
     limit: z.coerce.number().int().min(1).max(50).default(20),
+    sort: z
+      .enum(['name', 'price', 'available'])
+      .default('name')
+      .describe('Sort by name, latest market price or listed quantity'),
+    order: z.enum(['asc', 'desc']).default('asc'),
   })
   // A bare GET /api/items would mean "every item": require a name or a category.
   .refine((q) => q.search !== undefined || q.classId !== undefined, {
@@ -100,6 +104,9 @@ export const itemSearchResultSchema = z.object({
   quality: z.string().nullable(),
   classId: z.number().int().nullable(),
   subclassId: z.number().int().nullable(),
+  marketPrice: copperSchema.nullable().describe('Latest market price; null if never priced'),
+  change24hPercent: z.number().nullable(),
+  totalQuantity: z.number().int().nullable().describe('Listed quantity in the latest snapshot'),
 });
 
 export const categorySchema = z.object({
@@ -153,10 +160,13 @@ export type CandlesResponse = z.infer<typeof candlesResponseSchema>;
 
 // ---- Mappers (domain → JSON-safe DTO; like a Java DTO mapper) ----
 
-export function toItemSearchResults(
-  items: ItemSearchResult[],
-): ItemSearchResult[] {
-  return items;
+export type ItemSearchResult = z.infer<typeof itemSearchResultSchema>;
+
+export function toItemSearchResults(items: ItemListing[]): ItemSearchResult[] {
+  return items.map((item) => ({
+    ...item,
+    marketPrice: item.marketPrice?.toString() ?? null,
+  }));
 }
 
 export function toItemSummaryResponse(

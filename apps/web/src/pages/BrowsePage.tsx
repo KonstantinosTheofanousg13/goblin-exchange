@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Change } from '../components/Change'
@@ -8,7 +8,7 @@ import { ItemName } from '../components/ItemName'
 import { Money } from '../components/Money'
 import { Sparkline } from '../components/Sparkline'
 import { ErrorMessage, Loading } from '../components/Status'
-import { api, type ItemFilter, type ItemSearchResult, type MoverWindow } from '../lib/api'
+import { api, type ItemFilter, type ItemSearchResult, type ItemSort, type MoverWindow, type SortOrder } from '../lib/api'
 import { formatQuantity } from '../lib/money'
 
 type View = 'pulse' | 'risers' | 'fallers' | 'listed'
@@ -19,6 +19,16 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'fallers', label: 'Top fallers', icon: '▼' },
   { id: 'listed', label: 'Most listed', icon: '≡' },
 ]
+
+const SORTS: ItemSort[] = ['name', 'price', 'available']
+/** The order a column starts in when first clicked: cheapest first, most available first, A→Z. */
+const FIRST_ORDER: Record<ItemSort, SortOrder> = { name: 'asc', price: 'asc', available: 'desc' }
+
+interface Sorting {
+  sort: ItemSort
+  order: SortOrder
+  onSort: (sort: ItemSort) => void
+}
 
 /**
  * Home page, modelled on the in-game auction house browser: a search box on top,
@@ -33,6 +43,8 @@ export function BrowsePage() {
   const window: MoverWindow = params.get('window') === '7d' ? '7d' : '24h'
   const classId = intParam(params.get('cat'))
   const subclassId = classId === undefined ? undefined : intParam(params.get('sub'))
+  const sort = SORTS.find((s) => s === params.get('sort')) ?? 'name'
+  const order: SortOrder = params.get('order') === 'desc' ? 'desc' : params.get('order') === 'asc' ? 'asc' : FIRST_ORDER[sort]
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: ({ signal }) => api.categories(signal),
@@ -49,6 +61,17 @@ export function BrowsePage() {
       else next.delete(key)
     }
     setParams(next, { replace })
+  }
+
+  function onSort(next: ItemSort) {
+    const nextOrder = next === sort ? (order === 'asc' ? 'desc' : 'asc') : FIRST_ORDER[next]
+    update(
+      {
+        sort: next === 'name' ? null : next,
+        order: nextOrder === FIRST_ORDER[next] ? null : nextOrder,
+      },
+      true,
+    )
   }
 
   return (
@@ -117,6 +140,7 @@ export function BrowsePage() {
               classId={classId}
               subclassId={subclassId}
               title={[category?.name, subcategory?.name].filter(Boolean).join(' › ')}
+              sorting={{ sort, order, onSort }}
             />
           ) : query.length === 1 ? (
             <p className="muted status">Type at least 2 letters.</p>
@@ -181,10 +205,13 @@ function SearchInput({ value, onSearch }: { value: string; onSearch: (q: string)
 }
 
 /** Items matching a search term and/or a category. `title` is the category path, if any. */
-function ItemResults({ title, ...filter }: ItemFilter & { title: string }) {
+function ItemResults({ title, sorting, ...filter }: ItemFilter & { title: string; sorting: Sorting }) {
+  const { sort, order } = sorting
   const results = useQuery({
-    queryKey: ['items', filter],
-    queryFn: ({ signal }) => api.searchItems(filter, signal),
+    queryKey: ['items', filter, sort, order],
+    queryFn: ({ signal }) => api.searchItems(filter, sort, order, signal),
+    // Re-sorting keeps the current rows on screen until the new order arrives.
+    placeholderData: keepPreviousData,
   })
 
   const heading = filter.search
@@ -203,7 +230,10 @@ function ItemResults({ title, ...filter }: ItemFilter & { title: string }) {
 
   return (
     <Panel title={heading} count={results.data.length}>
-      <ItemTable head={['Price', '24h', 'Listed', '7 days']}>
+      <ItemTable
+        head={[{ label: 'Price', sort: 'price' }, '24h', { label: 'Available', sort: 'available' }, '7 days']}
+        sorting={sorting}
+      >
         {results.data.map((item) => (
           <SearchRow key={item.id} item={item} />
         ))}
@@ -212,22 +242,12 @@ function ItemResults({ title, ...filter }: ItemFilter & { title: string }) {
   )
 }
 
-/**
- * One search hit. Search returns only id/name/quality, so each row loads its
- * own price summary (shared with the item page's cache). The planned browse
- * endpoint will return prices with the search results in one call.
- */
 function SearchRow({ item }: { item: ItemSearchResult }) {
-  const summary = useQuery({
-    queryKey: ['item', item.id],
-    queryFn: ({ signal }) => api.itemSummary(item.id, signal),
-  })
-  const s = summary.data
   return (
     <ItemRow id={item.id} name={item.name} icon={item.icon} quality={item.quality}>
-      <td className="num">{s ? <Money copper={s.marketPrice} compact /> : <Dash />}</td>
-      <td className="num">{s ? <Change percent={s.change24hPercent} /> : <Dash />}</td>
-      <td className="num">{s ? formatQuantity(s.totalQuantity) : <Dash />}</td>
+      <td className="num">{item.marketPrice ? <Money copper={item.marketPrice} compact /> : <Dash />}</td>
+      <td className="num">{item.marketPrice ? <Change percent={item.change24hPercent} /> : <Dash />}</td>
+      <td className="num">{item.totalQuantity === null ? <Dash /> : formatQuantity(item.totalQuantity)}</td>
       <td className="spark-cell">
         <Sparkline itemId={item.id} />
       </td>
@@ -331,21 +351,53 @@ function Panel({
   )
 }
 
-function ItemTable({ head, children }: { head: string[]; children: ReactNode }) {
+type HeadCell = string | { label: string; sort: ItemSort }
+
+function ItemTable({ head, sorting, children }: { head: HeadCell[]; sorting?: Sorting; children: ReactNode }) {
   return (
     <table className="item-table">
       <thead>
         <tr>
-          <th>Item</th>
-          {head.map((h) => (
-            <th key={h} className={h === '7 days' ? 'spark-cell' : 'num'}>
-              {h}
-            </th>
-          ))}
+          <SortableTh label="Item" sort="name" sorting={sorting} />
+          {head.map((h) =>
+            typeof h === 'string' ? (
+              <th key={h} className={h === '7 days' ? 'spark-cell' : 'num'}>
+                {h}
+              </th>
+            ) : (
+              <SortableTh key={h.label} label={h.label} sort={h.sort} sorting={sorting} className="num" />
+            ),
+          )}
         </tr>
       </thead>
       <tbody>{children}</tbody>
     </table>
+  )
+}
+
+/** A column header that sorts the list when clicked; plain text when the table isn't sortable. */
+function SortableTh({
+  label,
+  sort,
+  sorting,
+  className,
+}: {
+  label: string
+  sort: ItemSort
+  sorting?: Sorting
+  className?: string
+}) {
+  if (!sorting) return <th className={className}>{label}</th>
+  const active = sorting.sort === sort
+  return (
+    <th className={className} aria-sort={active ? (sorting.order === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button className={`th-sort${active ? ' active' : ''}`} onClick={() => sorting.onSort(sort)}>
+        {label}
+        <span className="th-arrow" aria-hidden="true">
+          {active ? (sorting.order === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
+      </button>
+    </th>
   )
 }
 
