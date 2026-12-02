@@ -71,7 +71,9 @@ describe('REST API (e2e)', () => {
           icon: HERB_ICON,
           quality: 'COMMON',
           classId: CLASS,
+          className: 'Test Class',
           subclassId: 9,
+          subclassName: 'Test Herb',
         },
         {
           id: ORE,
@@ -190,17 +192,17 @@ describe('REST API (e2e)', () => {
       const res = await http().get('/api/items/categories').expect(200);
       const classIds = res.body.map((c: { classId: number }) => c.classId);
 
-      // Our items' class isn't in the taxonomy: shown last, with placeholder names.
+      // Sorted by id, so our class 999 comes last. Its herb is named; the ore is not yet.
       expect(classIds.at(-1)).toBe(CLASS);
       expect(res.body.at(-1)).toEqual({
         classId: CLASS,
-        name: `Class ${CLASS}`,
+        name: 'Test Class',
         subcategories: [
           { subclassId: 7, name: 'Subclass 7' },
-          { subclassId: 9, name: 'Subclass 9' },
+          { subclassId: 9, name: 'Test Herb' },
         ],
       });
-      // Weapons are in the taxonomy but are realm auctions: no items, no category.
+      // Weapons are realm auctions: no commodity items, so no category.
       expect(classIds).not.toContain(2);
     });
   });

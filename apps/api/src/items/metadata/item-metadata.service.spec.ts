@@ -17,7 +17,9 @@ const details = (id: number): ItemDetails => ({
   name: `Item ${id}`,
   quality: 'COMMON',
   classId: 7,
+  className: 'Tradeskill',
   subclassId: 9,
+  subclassName: 'Herb',
   mediaId: id + 1000,
 });
 const iconUrl = (mediaId: number) =>
@@ -65,7 +67,9 @@ describe('ItemMetadataService', () => {
         name: 'Item 42',
         quality: 'COMMON',
         classId: 7,
+        className: 'Tradeskill',
         subclassId: 9,
+        subclassName: 'Herb',
         icon: iconUrl(1042),
         metadataCheckedAt: expect.any(Date),
       },

@@ -171,7 +171,9 @@ describe('Item metadata (e2e)', () => {
       name: `Test Item ${FILLED}`,
       quality: 'RARE',
       classId: 7,
+      className: 'Trade Goods',
       subclassId: 9,
+      subclassName: 'Herb',
       icon: iconUrl(FILLED + 5),
     });
     expect(

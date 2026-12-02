@@ -5,6 +5,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { BlizzardModule } from '../../blizzard/blizzard.module';
+import { ItemClassNamesService } from './item-class-names.service';
 import { ITEMS_QUEUE } from './item-metadata.constants';
 import { ItemMetadataProcessor } from './item-metadata.processor';
 import { ItemMetadataScheduler } from './item-metadata.scheduler';
@@ -14,6 +15,7 @@ import { ItemMetadataService } from './item-metadata.service';
   imports: [BlizzardModule, BullModule.registerQueue({ name: ITEMS_QUEUE })],
   providers: [
     ItemMetadataService,
+    ItemClassNamesService,
     ItemMetadataProcessor,
     ItemMetadataScheduler,
   ],

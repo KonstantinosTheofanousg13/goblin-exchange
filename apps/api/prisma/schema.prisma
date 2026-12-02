@@ -28,7 +28,9 @@ model Item {
   icon              String?
   quality           String?
   classId           Int?      @map("class_id")
+  className         String?   @map("class_name")
   subclassId        Int?      @map("subclass_id")
+  subclassName      String?   @map("subclass_name")
   metadataCheckedAt DateTime? @map("metadata_checked_at") @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
