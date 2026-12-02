@@ -19,9 +19,23 @@ const itemSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
   quality: z.object({ type: z.string().min(1) }),
-  item_class: z.object({ id: z.number().int().nonnegative() }),
-  item_subclass: z.object({ id: z.number().int().nonnegative() }),
+  item_class: z.object({
+    id: z.number().int().nonnegative(),
+    name: z.string().min(1),
+  }),
+  item_subclass: z.object({
+    id: z.number().int().nonnegative(),
+    name: z.string().min(1),
+  }),
   media: z.object({ id: z.number().int().positive() }),
+});
+
+const itemClassSchema = z.object({
+  id: z.number().int().nonnegative(),
+  name: z.string().min(1),
+  item_subclasses: z
+    .array(z.object({ id: z.number().int().nonnegative(), name: z.string() }))
+    .default([]),
 });
 
 const itemMediaSchema = z.object({
@@ -33,8 +47,16 @@ export interface ItemDetails {
   name: string;
   quality: string;
   classId: number;
+  className: string;
   subclassId: number;
+  subclassName: string;
   mediaId: number;
+}
+
+export interface ItemClassDetails {
+  id: number;
+  name: string;
+  subclasses: { id: number; name: string }[];
 }
 
 export type CommoditiesResult =
@@ -93,7 +115,9 @@ export class BlizzardClient {
             name: data.name,
             quality: data.quality.type,
             classId: data.item_class.id,
+            className: data.item_class.name,
             subclassId: data.item_subclass.id,
+            subclassName: data.item_subclass.name,
             mediaId: data.media.id,
           }
         );
@@ -116,6 +140,26 @@ export class BlizzardClient {
         );
       },
       { source: 'BlizzardClient.fetchItemIcon' },
+    );
+  }
+
+  fetchItemClass(classId: number): Promise<ItemClassDetails | null> {
+    return this.policy.execute(
+      async ({ signal }) => {
+        const data = await this.getStaticJson(
+          `/data/wow/item-class/${classId}`,
+          itemClassSchema,
+          signal,
+        );
+        return (
+          data && {
+            id: data.id,
+            name: data.name,
+            subclasses: data.item_subclasses,
+          }
+        );
+      },
+      { source: 'BlizzardClient.fetchItemClass' },
     );
   }
 

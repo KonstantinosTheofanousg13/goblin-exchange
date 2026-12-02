@@ -320,7 +320,9 @@ describe('BlizzardClient', () => {
         name: 'Mycobloom',
         quality: 'COMMON',
         classId: 7,
+        className: 'Tradeskill',
         subclassId: 9,
+        subclassName: 'Herb',
         mediaId: MEDIA_ID,
       });
       const [request] = apiRequests();
@@ -396,6 +398,34 @@ describe('BlizzardClient', () => {
       await expect(client.fetchItemIcon(MEDIA_ID)).resolves.toBeNull();
       await expect(client.fetchItemIcon(MEDIA_ID)).resolves.toBeNull();
     });
+
+    it('fetches an item class with its subclasses', async () => {
+      blizzard.enqueue(token(), {
+        status: 200,
+        body: {
+          id: 7,
+          name: 'Tradeskill',
+          item_subclasses: [
+            { key: { href: 'ignored' }, name: 'Herb', id: 9 },
+            { key: { href: 'ignored' }, name: 'Cloth', id: 5 },
+          ],
+        },
+      });
+      const client = await createClient();
+
+      await expect(client.fetchItemClass(7)).resolves.toEqual({
+        id: 7,
+        name: 'Tradeskill',
+        subclasses: [
+          { id: 9, name: 'Herb' },
+          { id: 5, name: 'Cloth' },
+        ],
+      });
+      expect(apiRequests()[0].path).toBe(
+        '/data/wow/item-class/7?namespace=static-eu&locale=en_GB',
+      );
+    });
+
   });
 
   describe('outbound rate limit', () => {

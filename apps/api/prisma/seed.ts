@@ -60,10 +60,7 @@ const ITEMS: [string, string, number, number][] = [
   ['Phoenix Ash', 'RARE', 2_900, 260],
 ];
 
-/**
- * Auction house category per item: [Blizzard item class id, subclass id].
- * See src/items/categories.ts for the names (7 = Trade Goods, 0 = Consumables, 3 = Gems).
- */
+/** Auction house category per item: [Blizzard item class id, subclass id], named below. */
 const CATEGORY: Record<string, [number, number]> = {
   Emberleaf: [7, 9],
   Duskthorn: [7, 9],
@@ -95,6 +92,30 @@ const CATEGORY: Record<string, [number, number]> = {
   'Elixir Base': [0, 2],
   'Prismatic Crystal': [3, 10],
   Voidstone: [3, 9],
+};
+
+const CLASS_NAMES: Record<number, string> = {
+  0: 'Consumable',
+  3: 'Gem',
+  7: 'Tradeskill',
+};
+
+const SUBCLASS_NAMES: Record<string, string> = {
+  '0/2': 'Elixir',
+  '0/5': 'Food & Drink',
+  '3/9': 'Other',
+  '3/10': 'Multiple Stats',
+  '7/1': 'Parts',
+  '7/5': 'Cloth',
+  '7/6': 'Leather',
+  '7/7': 'Metal & Stone',
+  '7/8': 'Cooking',
+  '7/9': 'Herb',
+  '7/10': 'Elemental',
+  '7/11': 'Other',
+  '7/12': 'Enchanting',
+  '7/16': 'Inscription',
+  '7/18': 'Optional Reagents',
 };
 
 /** Small deterministic PRNG (mulberry32), so seeds are reproducible. */
@@ -149,7 +170,14 @@ async function main() {
     // (e.g. new category columns) updates existing items without wiping price history.
     for (const [i, [name, quality]] of ITEMS.entries()) {
       const [classId, subclassId] = CATEGORY[name];
-      const data = { name, quality, classId, subclassId };
+      const data = {
+        name,
+        quality,
+        classId,
+        className: CLASS_NAMES[classId],
+        subclassId,
+        subclassName: SUBCLASS_NAMES[`${classId}/${subclassId}`],
+      };
       await prisma.item.upsert({
         where: { id: FIRST_ITEM_ID + i },
         create: { id: FIRST_ITEM_ID + i, ...data },
