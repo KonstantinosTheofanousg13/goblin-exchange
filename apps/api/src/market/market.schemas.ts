@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { copperSchema, isoDateSchema } from '../common/openapi';
+import { copperSchema, isoDateSchema } from '../common/schemas';
 import type { ListedItem, MarketStatus, Mover } from './market.service';
 
 // ---- Requests ----

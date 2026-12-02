@@ -1,19 +1,7 @@
 /**
- * Auction house categories, keyed by Blizzard's item class and subclass ids (the
- * ids the item endpoint returns as `item_class.id` and `item_subclass.id`).
- *
- * The sidebar is built from the data: `buildCategories` keeps only the classes and
- * subclasses that items we have actually seen in commodity snapshots belong to. This
- * taxonomy only supplies names and display order, so it lists every class, including
- * ones that are realm auctions today (weapons, most armor): if Blizzard moves one to
- * the commodity market, it appears without a code change.
- *
- * Ids and names checked against GET /data/wow/item-class/index and
- * /data/wow/item-class/{id} (static-eu, en_GB) on 2026-11-28. Left out: the legacy
- * Projectile (6) and Quiver (11) classes and Blizzard's "RESERVED" placeholder
- * subclasses. Subclass names are Blizzard's. Class names are Blizzard's in plural
- * form, except where the auction house uses other wording: "Trade Goods" (Blizzard:
- * "Tradeskill"), "Profession Equipment" ("Profession") and "Quest Items" ("Quest").
+ * The auction house sidebar: Blizzard's item classes/subclasses with display names and order
+ * (TAXONOMY), and buildCategories(), which keeps only the ones our items actually use.
+ * Ids checked against Blizzard's item-class API on 2026-11-28.
  */
 export interface Subcategory {
   subclassId: number;
@@ -26,13 +14,11 @@ export interface Category {
   subcategories: Subcategory[];
 }
 
-/** A (class, subclass) pair that at least one known item belongs to. */
 export interface ItemClassPair {
   classId: number;
   subclassId: number;
 }
 
-/** Display order: the main commodity classes first, Miscellaneous (the catch-all) last. */
 export const TAXONOMY: readonly Category[] = [
   {
     classId: 0,
@@ -226,7 +212,6 @@ export const TAXONOMY: readonly Category[] = [
     classId: 2,
     name: 'Weapons',
     subcategories: [
-      // Blizzard names one- and two-handed variants the same ("Axe", "Axe"); told apart here.
       { subclassId: 0, name: 'One-Handed Axe' },
       { subclassId: 1, name: 'Two-Handed Axe' },
       { subclassId: 4, name: 'One-Handed Mace' },
@@ -290,17 +275,9 @@ export const TAXONOMY: readonly Category[] = [
 
 export interface BuiltCategories {
   categories: Category[];
-  /** Pairs found in the data but missing from TAXONOMY (shown with placeholder names). */
   unknown: ItemClassPair[];
 }
 
-/**
- * The sidebar tree for the given pairs: TAXONOMY's classes and subclasses in its
- * order, keeping only those that occur in `present`. Pairs TAXONOMY doesn't know
- * (e.g. a class added by a new expansion) still show up, after the known classes
- * and with placeholder names, so no items become unreachable; the caller logs them
- * so the taxonomy can be updated.
- */
 export function buildCategories(
   present: readonly ItemClassPair[],
 ): BuiltCategories {

@@ -1,17 +1,12 @@
 import type { ResiliencePreset } from '@nestjs/resilience';
 import { BlizzardError } from './blizzard.errors';
 
-/** DI token for the policy options, so tests can swap in a fast backoff. */
+/** DI token, so tests can inject a fast backoff. */
 export const BLIZZARD_RESILIENCE_OPTIONS = Symbol(
   'BLIZZARD_RESILIENCE_OPTIONS',
 );
 
-/**
- * Retry only failures that may succeed on a second try:
- * - HTTP 5xx, 408 (timeout) and 429 (rate limited) from Blizzard
- * - network failures and our own request timeouts
- * Everything else (other 4xx, missing credentials, bad response shape) fails immediately.
- */
+/** Retry only what can succeed on a second try: 5xx, 408, 429, network errors, timeouts. */
 export function isTransientBlizzardError(error: unknown): boolean {
   if (error instanceof BlizzardError) {
     const { status } = error;
@@ -20,33 +15,22 @@ export function isTransientBlizzardError(error: unknown): boolean {
       (status >= 500 || status === 408 || status === 429)
     );
   }
-  // Compare by name, not instanceof: errors thrown by Node's fetch come from a
-  // different JS realm than test code under Jest, so instanceof would be false.
+  // By name, not instanceof: Node's fetch errors come from another realm under Jest.
   const { name, message } = (error ?? {}) as {
     name?: unknown;
     message?: unknown;
   };
   const networkFailure = name === 'TypeError' && message === 'fetch failed';
-  const timedOut = name === 'TimeoutError'; // AbortSignal.timeout()
+  const timedOut = name === 'TimeoutError';
   return networkFailure || timedOut;
 }
 
-/**
- * Blizzard allows 100 requests/second and 36,000/hour per client. 36,000/hour is
- * exactly 10/second, so capping at 10/second means we can never exceed either
- * quota, however long a backfill runs. (Like a Resilience4j RateLimiter.)
- */
+/** Blizzard allows 100/s and 36,000/h; 36,000/h = 10/s, so 10/s respects both. */
 export const BLIZZARD_REQUESTS_PER_SECOND = 10;
 
 /**
- * - Retry: 3 attempts in total, waiting ~1s then ~2s (exponential, capped at 10s).
- *   Full jitter randomises each wait so many clients don't retry in lockstep.
- *   An hourly job can afford to wait; giving up too early would lose a snapshot.
- * - Outbound rate limit: one token bucket shared by every call through the
- *   BlizzardClient policy (commodities, items, media). It sits inside the retry,
- *   so retries spend tokens too, and outside the timeout, so waiting for a token
- *   doesn't use up a request's time budget. A call waits up to 30s for a token,
- *   then fails; a rejection is not retried.
+ * Retry: 3 attempts, ~1s then ~2s with full jitter.
+ * Rate limit: one bucket shared by all Blizzard calls (retries included); wait up to 30s for a slot.
  */
 export const blizzardResilienceOptions: ResiliencePreset = {
   retry: {

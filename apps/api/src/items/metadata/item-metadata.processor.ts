@@ -6,11 +6,7 @@ import {
   ItemMetadataService,
 } from './item-metadata.service';
 
-/**
- * BullMQ worker for the items queue. Concurrency 1: two runs at once would look up
- * the same items twice (harmless, but it wastes the shared Blizzard rate limit).
- * While a long backfill runs, the scheduler's next job waits in the queue.
- */
+/** BullMQ worker for the items queue: fills in names and icons, one run at a time. */
 @Processor(ITEMS_QUEUE, { concurrency: 1 })
 export class ItemMetadataProcessor extends WorkerHost {
   constructor(private readonly metadata: ItemMetadataService) {
@@ -18,11 +14,9 @@ export class ItemMetadataProcessor extends WorkerHost {
   }
 
   async process(job: Job): Promise<ItemMetadataResult> {
-    switch (job.name) {
-      case FILL_ITEM_METADATA_JOB:
-        return this.metadata.fillMissingMetadata();
-      default:
-        throw new UnrecoverableError(`Unknown job: ${job.name}`);
+    if (job.name !== FILL_ITEM_METADATA_JOB) {
+      throw new UnrecoverableError(`Unknown job: ${job.name}`);
     }
+    return this.metadata.fillMissingMetadata();
   }
 }
